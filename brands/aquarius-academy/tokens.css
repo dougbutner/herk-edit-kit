@@ -1,0 +1,78 @@
+/* ============================================================================
+   AQUARIUS ACADEMY brand tokens
+   Mirror of brands/aquarius-academy/DESIGN.md. Compositions and cards for
+   Aquarius Academy videos read these vars and never hardcode hex or fonts.
+   ============================================================================ */
+
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Open+Sans:wght@400;700&display=swap");
+
+:root {
+  /* palette */
+  --aa-space:  #111013;
+  --aa-nebula: #201848;
+  --aa-indigo: #4B0082;
+  --aa-gold:   #FFD700;
+  --aa-ink:    #000000;
+  --aa-white:  #FFFFFF;
+  --aa-mist:   #B9B4D6;
+  --aa-strip:  rgba(17, 16, 19, 0.72);
+  --aa-space-0: rgba(17, 16, 19, 0);
+
+  /* contract aliases */
+  --bg:     var(--aa-space);
+  --fg:     var(--aa-white);
+  --accent: var(--aa-gold);
+  --muted:  var(--aa-mist);
+
+  /* type */
+  --font-display: "Bebas Neue", "BebasNeue Regular", Impact, sans-serif;
+  --font-body:    "Open Sans", sans-serif;
+  --wt-reg:  400;
+  --wt-bold: 700;
+
+  /* caption chip */
+  --aa-chip-pad-y: 0.25em;
+  --aa-chip-pad-x: 0.45em;
+  --aa-tick-w:     6px;
+  --aa-tick-gap:   10px;
+
+  /* logo */
+  --aa-logo-short: 164px;  /* 9:16, top-right, 36px inset */
+  --aa-logo-long:  120px;  /* 16:9, bottom-right, 48px inset */
+
+  /* motion */
+  --ease-in-soft:  "power3.out";
+  --ease-lift:     "back.out(1.4)";
+  --ease-drift:    "sine.inOut";
+  --ease-move:     "power2.inOut";
+}
+
+/* gold caption / title chip with white side ticks */
+.aa-chip {
+  position: relative;
+  display: inline-block;
+  background: var(--aa-gold);
+  color: var(--aa-ink);
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: 1;
+  padding: var(--aa-chip-pad-y) var(--aa-chip-pad-x);
+}
+.aa-chip::before,
+.aa-chip::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--aa-tick-w);
+  background: var(--aa-white);
+}
+.aa-chip::before { left:  calc(-1 * (var(--aa-tick-gap) + var(--aa-tick-w))); }
+.aa-chip::after  { right: calc(-1 * (var(--aa-tick-gap) + var(--aa-tick-w))); }
+.aa-chip--left-tick::after { display: none; }
+
+.aa-sub {
+  font-family: var(--font-body);
+  font-weight: var(--wt-bold);
+  color: var(--aa-white);
+}
