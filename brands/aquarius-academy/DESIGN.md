@@ -164,17 +164,28 @@ Titles, chips, and descriptions follow
 active voice, specific nouns, no adverbs, no em dashes, no "not X, it's Y",
 no rhetorical-question hooks.
 
+## Delivery and mastering (default for every saved video)
+
+- **Resolution:** match the source width, never below 1440p. DJI 2688x2016 (4:3) sources deliver as 2688x1512 (16:9 crop, `crop=2688:1512:0:150`, no rescale). Never save a 1080p master.
+- **Pipeline:** `pipeline/` in this brand pack. HyperFrames renders *graphics only* as a transparent PNG sequence at delivery size (`render.overlayOnly`). One ffmpeg pass (`master.mjs`) then cuts the source by the EDL, blends the fractal layer, overlays the graphics and masters the audio. One encode generation, from the original file. Do not let HyperFrames encode the footage: its encoder fell back to 0.76 Mbps on this Mac.
+- **Video encode:** H.264 High, `libx264 -preset slow -crf 14 -tune film`, yuv420p, faststart. Use the imageio-ffmpeg 9.x binary (has libx264/x265); `/usr/local/bin/ffmpeg` 4.2 does not.
+- **Audio master:** highpass 80 Hz, light FFT denoise, 3:1 compression, limiter, then two-pass linear `loudnorm` to **-14 LUFS integrated, -1 dBTP**. AAC 320 kbps, 48 kHz. Confirm pass 1 allows linear mode (measured TP + offset under the ceiling).
+- **Fractal layer (house style):** a moving fractal layer sits under the graphics for the whole video. Use 6 Gudasol fractals in slow counter-rotating 71 s segments with 4 s breathing fades, **screen blend at 11% opacity**. Never over the logo; the logo stays unaltered on top.
+- **Card plates:** two layered copies of a fractal (62% normal + 28% screen), slowly counter-rotating and scaling over the card's hold, under a radial vignette.
+- **Sync:** cuts land on source frames. Retime the transcript with `retime.mjs` onto the frame-accurate footage before building graphics.
+
 ## What NOT to Do
 
 1. No logo changes. Never recolor, fade, crop, outline, or cover the AA disc.
-2. No second loud accent. Gold is the only highlight; no neon green, pink, or
+2. No 1080p or low-bitrate saves. Masters are 1440p minimum at source width (see Delivery).
+3. No second loud accent. Gold is the only highlight; no neon green, pink, or
    cyan graphics. (The green line grid on the warm-graded Plato shorts is off
    brand.)
-3. No fonts outside Bebas Neue and Open Sans. No Arial, Helvetica, Inter, or
+4. No fonts outside Bebas Neue and Open Sans. No Arial, Helvetica, Inter, or
    system defaults.
-4. No full-frame linear gradients on dark (H.264 banding). Use a nebula plate
+5. No full-frame linear gradients on dark (H.264 banding). Use a nebula plate
    or a localized radial glow. Write `rgba(17,16,19,0)`, not `transparent`.
-5. No lower-case Bebas, and no all-caps Open Sans.
-6. No captions over burned-in source text or over the speaker's face.
-7. No `Math.random()` or `Date.now()`; seed any starfield.
-8. No fast sizzle pacing. This is a school.
+6. No lower-case Bebas, and no all-caps Open Sans.
+7. No captions over burned-in source text or over the speaker's face.
+8. No `Math.random()` or `Date.now()`; seed any starfield.
+9. No fast sizzle pacing. This is a school.

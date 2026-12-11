@@ -1,0 +1,90 @@
+{
+ "title": "The Founding of Aquarius Academy",
+ "video": "assets/edited-real.mp4",
+ "transcript": "assets/final-transcript.json",
+ "videoDuration": 402.611,
+ "endCard": 20,
+ "lowerThirds": [
+  {
+   "at": 0.57,
+   "name": "GUDASOL",
+   "role": "Founder, Aquarius Academy"
+  },
+  {
+   "at": 8.95,
+   "name": "LAKE ATITLÁN",
+   "role": "Guatemala"
+  },
+  {
+   "at": 97.36,
+   "name": "PLATONIC SOLIDS",
+   "role": "The simplest shapes, named for Plato",
+   "hold": 6
+  },
+  {
+   "at": 128.97,
+   "name": "THE 711 MODEL",
+   "role": "Our model of consciousness",
+   "hold": 6
+  },
+  {
+   "at": 183.33,
+   "name": "GALACTIC CENTER",
+   "role": "Energy collapsing into the quasar",
+   "hold": 6
+  },
+  {
+   "at": 255.83,
+   "name": "BARRED SPIRAL",
+   "role": "The shape of our galaxy",
+   "hold": 6
+  },
+  {
+   "at": 315.44,
+   "name": "10 NEW COURSES",
+   "role": "Plato, Aristotle, seekers and religions",
+   "hold": 6
+  },
+  {
+   "at": 352.65,
+   "name": "THE GALAXY IN YOU",
+   "role": "Connect with your guide",
+   "hold": 6
+  }
+ ],
+ "sections": [
+  {
+   "at": 65.94,
+   "hold": 3,
+   "part": "PART 1",
+   "title": "WHERE IT COMES FROM",
+   "sub": "Plato founded the Academy in 387 BC",
+   "plate": "plate-membrane.jpg"
+  },
+  {
+   "at": 151.8,
+   "hold": 3,
+   "part": "PART 2",
+   "title": "THE AQUARIAN AGE",
+   "sub": "How this applies today",
+   "plate": "plate-space.jpg"
+  },
+  {
+   "at": 301.35,
+   "hold": 3,
+   "part": "PART 3",
+   "title": "OUR MISSION",
+   "sub": "What this teaching unlocks in you",
+   "plate": "plate-bubblegum.jpg"
+  }
+ ],
+ "render": {
+  "width": 2688,
+  "height": 1512,
+  "overlayOnly": true
+ },
+ "plates": {
+  "intro": "plate-space.jpg",
+  "end": "plate-membrane.jpg"
+ }
+}

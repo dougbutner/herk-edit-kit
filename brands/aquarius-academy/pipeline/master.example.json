@@ -1,0 +1,38 @@
+{
+ "ffmpeg": "<path to ffmpeg 6+ with libx264, e.g. imageio_ffmpeg binary>",
+ "source": "work/source.MP4",
+ "sourceFps": 23.976023976023978,
+ "edl": "work/final.edl.json",
+ "fractal": "work/fx/fractal-layer.mp4",
+ "overlayPattern": "work/overlay/frame_%06d.png",
+ "fps": "24000/1001",
+ "width": 2688,
+ "height": 1512,
+ "crop": "crop=2688:1512:0:150",
+ "grade": "eq=contrast=1.06:saturation=1.12",
+ "fractalOpacity": 0.11,
+ "leadIn": 2.6,
+ "tail": 20,
+ "totalDuration": 425.211,
+ "loudness": {
+  "I": -14,
+  "TP": -1,
+  "LRA": 11
+ },
+ "pixFmt": "yuv420p",
+ "videoCodec": [
+  "-c:v",
+  "libx264",
+  "-preset",
+  "slow",
+  "-crf",
+  "14",
+  "-profile:v",
+  "high",
+  "-tune",
+  "film",
+  "-x264-params",
+  "aq-mode=3"
+ ],
+ "output": "renders/final-2688x1512.mp4"
+}
