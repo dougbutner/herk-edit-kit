@@ -159,23 +159,29 @@ Shorts get no intro. They open on the hook with the caption already running.
 
 ## Talking-head effects
 
-Use the `talking-head-effects` skill at intensity `bold` (Douglas asked for
-bolder than `calm` after the first test). Effects underline an idea and get
-out of the way; they never shake or glitch.
+Use the `talking-head-effects` skill at intensity `bold`. Douglas picked these
+after the first 15-effect demo. Effects underline an idea and get out of the
+way; they never shake or glitch.
 
-- Allowed: `hookSettle`, `slowPush`, `leanIn` (1.18 with a light blur),
-  `textBehind`, `spotlight`, `nameTag` (built to the lower-third spec above),
-  `lockedOn`, `freezeFrame`, `orbit` (cards of the academy's fractal and sacred
-  geometry art), `statCard`, `checklist`, `overShoulder`, `gradeSwipe`,
-  `silhouetteIntro` (gold plate), and `followCam` on shorts only.
-- `textBehind`: Bebas Neue, `--aa-gold`, 1 to 2 words naming the concept
-  ("ONENESS", "INNER LIGHT"). It sinks back behind the speaker as its exit;
-  that reverse entrance is allowed, like the other effects' own exits.
-- Cards (`statCard`, `checklist`, `overShoulder`): `rgba(17,16,19,.55)` glass,
-  Bebas gold heading or number, Open Sans Bold white lines.
-- `spotlight`: dim the room with the `--aa-indigo` / `--aa-nebula` glow
-  behind the head, for the inward line.
-- Long-form: at most one effect per spoken idea; whole paragraphs stay clean.
+| How often | Effects |
+|---|---|
+| Frequently | `textBehind` (every key concept), `wordStack`, `photoBehind` |
+| Regularly | `jumpZoom` (the teaching line), `lockedOn`, `freezeFrame`, `pausePoint`, `orbit`, `pictureStack`, `statCard`, `checklist`, `tierList` |
+| Sometimes | `silhouetteIntro`, `slowPush` (ends zoomed in or jumps back, never zooms out), `spotlight` (keyframed), `overShoulder` |
+| Available, not yet reviewed | `gradeSwipe`, `followCam` (shorts only) |
+| Removed | the hook settle-zoom, the punch-in on a word, and the animated name tag. Use `jumpZoom` instead of a punch-in. The static lower third above still applies. |
+
+- Words behind the head: Bebas Neue, `--aa-gold`, 1 to 2 words naming the
+  concept ("ONENESS", "INNER LIGHT"). They sink back behind the speaker as
+  their exit.
+- Jump zoom: a hard cut in to 1.35, held 1.5 to 3 s, hard cut back.
+- Cards (`statCard`, `checklist`, `tierList`, `overShoulder`): `rgba(17,16,19,.55)`
+  glass, all text in Bebas Neue, numbers and headings in gold.
+- `spotlight`: dim the room with the `--aa-indigo` / `--aa-nebula` glow behind
+  the head, keyframed to build on the inward line.
+- `orbit` and `pictureStack`: the academy's fractal and sacred geometry art.
+  `photoBehind`: real photos only.
+- Long-form: at most one effect per spoken idea, apart from `textBehind`.
   Shorts: first effect between 1.5 and 3.5 s, at most 4 per 12 s.
 - Not for this brand: speed ramps, stamps, glitches, confetti, and social-UI
   mockups (comment boxes, Follow buttons, message pop-ups).

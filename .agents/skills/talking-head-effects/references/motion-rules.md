@@ -11,30 +11,27 @@ facecammaxxing motion rules and claude-video-skills pacing rules (see
 
 | Move | calm | bold | viral |
 |---|---|---|---|
-| Hook settle | 1.06 to 1.0 over 1.6 s, `power2.out` | 1.12 to 1.0 over 1.3 s, `power3.out` | 1.16 to 1.0 over 1.2 s, `cubic.out` |
-| Slow push | to 1.05 across the sentence, `sine.inOut`, 0.8 s release | to 1.1, 0.6 s release | to 1.12, 0.5 s release |
-| Lean-in (punch) | to 1.07 in 0.22 s, hold 0.6 s, back over 0.8 s | to 1.18 in 0.18 s with 3 px blur, back over 0.45 s | to 1.3 in 5 frames with 6 px motion blur, back in 6 frames |
+| Jump zoom | cut to 1.25, hold 2 s, cut back | cut to 1.35, hold 2 s | cut to 1.5, hold 1.8 s |
+| Slow push | to 1.05 across the sentence, `sine.inOut`, then jumps back | to 1.1 | to 1.15 |
 | Follow-cam | scale 1.05, strength 0.5, a keyframe every 0.5 s | scale 1.08, strength 0.6, every 0.4 s | scale 1.1, strength 0.7, every 0.33 s |
 | Word behind head | rises 0.35 em in 0.7 s `expo.out`; sinks out in 0.5 s | rises 0.45 em in 0.5 s; sinks out in 0.4 s | rises 0.5 em in 0.3 s; `blow` exit (grows past camera, blurs) |
 | Spotlight | room to 60% dark, ramp 0.6 s | 72% dark, ramp 0.45 s | 75% dark, ramp 0.4 s |
-| Name tag | chip wipes open 0.5 s `power3.out` | 0.4 s | 0.3 s |
 
-The newer effects (`lockedOn`, `freezeFrame`, `orbit`, `statCard`,
-`checklist`, `overShoulder`, `gradeSwipe`, `silhouetteIntro`) share one set of
-timings, scaled 0.85x for calm and 1.2x for viral: lock-on zoom 1.2 (bold),
+The other effects share one set of timings, scaled 0.85x for calm and 1.2x for viral: lock-on zoom 1.2 (bold),
 freeze push 1.06 with a 4% pop, cards arrive from 1.3x in 0.35 s, counters
-land in 0.5 s, the grade wipe takes 1.1 s.
+land in 0.5 s, the grade wipe takes 1.1 s, photos and stacked words pop from
+1.15x to 1.25x in about 0.2 s, the pause-point arrow draws in 0.45 s.
 
-Override any value per call (`TH.leanIn(tl, { at: 12.3, to: 1.1 })`) or per
-project (`TH.setup({ overrides: { lean: { to: 1.1 } } })`).
+Override any value per call (`TH.jumpZoom(tl, { at: 12.3, to: 1.4 })`) or per
+project (`TH.setup({ settings: { jump: { to: 1.4 } } })`). `TH.settings()`
+lists the values in force.
 
 ## Timing
 
 - **Land decelerates, leave accelerates.** Entrances do most of their travel in
   the first 4 to 8 frames, then a soft tail (`expo.out`, `power3.out`). Exits
   ease in and leave (`power2.in`).
-- **Land on the word.** An effect starts about 2 frames before its word; the
-  helpers subtract 0.066 s for `leanIn`. Use `validate-beat-sync` style anchors:
+- **Land on the word.** An effect starts about 2 frames before its word. Use `validate-beat-sync` style anchors:
   enter between 0.2 s after and 1.8 s before the word.
 - **Nothing grows from zero.** Cards and tags arrive from slightly oversize,
   by unmasking, or by rising from behind the speaker.
@@ -49,7 +46,7 @@ project (`TH.setup({ overrides: { lean: { to: 1.1 } } })`).
 - Shorts: first effect between 1.5 and 3.5 s (after the viewer has locked onto
   the face, before they swipe), at most 4 effects in any 12 s window.
 - Long-form: at most one effect per spoken idea; leave whole paragraphs clean.
-- One hard punch per sentence; no two punch-ins within 4 s.
+- No two jump zooms within 6 s; a jump zoom always cuts, never eases.
 - One lit thing per frame (three at most) and one accent colour.
 
 ## Layout

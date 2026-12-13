@@ -85,9 +85,9 @@ test('th-effects runtime builds tweens from a face track without a browser clock
   const TH = sandbox.window.TH;
   const tl = new Proxy({}, { get: (_, name) => (...args) => { calls.push([name, args]); return tl; } });
   TH.setup({ width: 1920, height: 1080, intensity: 'calm', safeTop: 60 });
-  TH.hookSettle(tl, {});
+  TH.jumpZoom(tl, { at: 0.5, hold: 9 });
   TH.slowPush(tl, { start: 2, end: 6 });
-  TH.leanIn(tl, { at: 7 });
+  TH.camera(tl, [{ at: 7, zoom: 1 }, { at: 8, zoom: 1.3, ease: 'power2.inOut' }, { at: 9, zoom: 1, ease: 'cut' }]);
   TH.followCam(tl, { start: 0, end: 2 });
   TH.textBehind(tl, { el: '#word', start: 1, end: 3, place: 'wall' });
   TH.spotlight(tl, { start: 4, end: 8 });
@@ -95,6 +95,12 @@ test('th-effects runtime builds tweens from a face track without a browser clock
   assert.ok(calls.every(([, args]) => args.every((a) => a === undefined || typeof a !== 'number' || Number.isFinite(a))));
   const pushIn = calls.find(([name, args]) => name === 'to' && args[0] === '#th-camera' && args[1].scale === 1.05);
   assert.ok(pushIn, 'calm slow push goes to 1.05');
+  const sets = calls.filter(([name, args]) => name === 'set' && args[0] === '#th-camera');
+  assert.ok(sets.some(([, a]) => a[1].scale === 1.25 && a[2] === 0.5), 'jump zoom cuts in');
+  assert.ok(sets.some(([, a]) => a[1].scale === 1 && a[2] === 3.5), 'jump zoom holds at most 3 s, then cuts back');
+  assert.ok(sets.some(([, a]) => a[1].scale === 1 && a[2] === 6), 'slow push jumps back at its end, no zoom-out');
+  assert.ok(!calls.some(([name, args]) => name === 'to' && args[0] === '#th-camera' && args[1].scale === 1 && args[2] > 5 && args[2] < 6), 'no zoom-out tween before the push ends');
+  for (const [, a] of sets) { assert.ok(a[1].x <= 0 && a[1].x >= 1920 * (1 - a[1].scale) - 1e-6, 'camera never exposes an edge'); }
   assert.equal(el.style.fontSize !== undefined, true);
   assert.throws(() => TH.setup({ width: 1, height: 1, intensity: 'loud' }), /unknown intensity/);
 });
@@ -106,13 +112,13 @@ test('th-effects newer effects build finite tweens on a fake page', () => {
       appendChild(c) { this.children.push(c); return c; }, setAttribute() {}, removeAttribute() {},
       cloneNode() { return node(this.className); },
       querySelector(q) { return this.querySelectorAll(q)[0] || node(q.slice(1)); },
-      querySelectorAll(q) { return q === '.th-orbit-card' || q === '.th-item' ? [node('a'), node('b'), node('c')] : []; } };
+      querySelectorAll(q) { return ['.th-orbit-card', '.th-item', '.th-photo', '.th-stack-word', '.th-pic'].includes(q) ? [node('a'), node('b'), node('c')] : []; } };
     return n;
   };
   const page = {};
   const sandbox = {
     window: { FACE_TRACK: { width: 1920, height: 1080, frames: [[0, 0.5, 0.35, 0.15, 0.27, 0.11, 0.47], [30, 0.5, 0.35, 0.15, 0.27, 0.11, 0.47]] }, getComputedStyle: () => ({ fontSize: '200px' }) },
-    document: { querySelector: (q) => (page[q] ||= node(q)), createElement: () => node() },
+    document: { querySelector: (q) => (page[q] ||= node(q)), createElement: () => node(), createElementNS: () => node() },
   };
   vm.runInNewContext(readFileSync(join(root, '.claude/skills/talking-head-effects/runtime/th-effects.js'), 'utf8'), sandbox);
   const TH = sandbox.window.TH;
@@ -126,6 +132,11 @@ test('th-effects newer effects build finite tweens on a fake page', () => {
   TH.overShoulder(tl, { el: '#card', start: 14, end: 17 });
   TH.gradeSwipe(tl, { start: 17, end: 20 });
   TH.silhouetteIntro(tl, { start: 0 });
+  TH.photoBehind(tl, { el: '#ph', start: 20, end: 23, at: [20, 21.5] });
+  TH.wordStack(tl, { el: '#ws', start: 23, end: 26, at: [23.2, 24, 24.8] });
+  TH.pictureStack(tl, { el: '#pics', start: 26, end: 29, focusAt: 27.5 });
+  TH.tierList(tl, { el: '#tier', start: 29, end: 32, items: [{ text: 'A', tier: 'S', at: 29.5, land: 30 }] });
+  TH.spotlight(tl, { start: 32, end: 35, keys: [{ at: 32, dim: 0 }, { at: 33, dim: 0.8, ease: 'power2.inOut' }, { at: 35, dim: 0, ease: 'cut' }] });
   assert.ok(calls.length > 30);
   for (const [, args] of calls) for (const a of args) if (typeof a === 'number') assert.ok(Number.isFinite(a));
   const lockZoom = calls.find(([n, a]) => n === 'to' && a[0] === '#th-camera' && Math.abs(a[1].scale - 1.2) < 1e-9);

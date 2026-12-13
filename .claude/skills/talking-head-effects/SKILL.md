@@ -1,6 +1,6 @@
 ---
 name: talking-head-effects
-description: Add face-tracked effects to talking-head footage in HyperFrames - words behind the speaker's head, pushes, punch-ins, follow-cam, hook settle-zoom, spotlight, name tags, locked-on brackets, freeze frames with a sticker outline, orbiting cards, stat cards, checklists, over-the-shoulder cards, before/after grade swipes, and silhouette intros - with calm, bold, or viral intensity per brand. Use when asked for text behind the head, behind-the-speaker words, punch-ins, zooms on a word, follow-cam, spotlight, face tracking, freeze frame, orbit, locked-on, stat card, before/after, or "viral talking-head effects" on a long-form or short-form edit.
+description: Add face-tracked effects to talking-head footage in HyperFrames - words, word stacks and photos behind the speaker's head, jump zooms, slow pushes, camera keyframes, follow-cam, keyframeable spotlight, locked-on brackets, freeze frames and pause-and-point arrows, orbiting cards, picture stacks, stat cards, checklists, tier lists, over-the-shoulder cards, grade swipes, and silhouette intros - with calm, bold, or viral intensity and per-project settings. Use when asked for text behind the head, behind-the-speaker words or photos, jump zooms, zooms on a word, keyframes, follow-cam, spotlight, face tracking, tier list, freeze frame, orbit, locked-on, stat card, before/after, or "viral talking-head effects" on a long-form or short-form edit.
 ---
 
 # Talking-head effects
@@ -27,20 +27,24 @@ cool", leave the shot alone.
 
 | The sentence... | Effect |
 |---|---|
-| opens the video | `hookSettle` (the cold open is never a still frame) |
-| names the idea in one or two words | `textBehind` |
-| builds an argument over several seconds | `slowPush` |
-| hits one emphasis word | `leanIn` |
-| turns inward, quiet, or profound | `spotlight` |
-| introduces a person or source | `nameTag` (the brand's lower third) |
-| runs long with no other beat (shorts) | `followCam` under everything |
+| names the idea in one or two words (use often) | `textBehind` |
+| lists short words one after another | `wordStack` |
+| names a title, event, place, or press (real photo) | `photoBehind` |
+| teaches the point | `jumpZoom` (cut in, hold 1.5 to 3 s, cut back) |
+| builds an argument over several seconds | `slowPush` (ends zoomed or jumps back) |
+| turns inward, quiet, or profound | `spotlight` (keyframe it) |
 | points at the speaker or a person ("me", "this guy") | `lockedOn` |
-| is a pause, a reveal, or "this is the moment" | `freezeFrame` |
-| lists a set of things at once | `orbit` |
+| is a pause, a reveal, or "this is the moment" | `freezeFrame` or `pausePoint` |
+| lists a set of things at once | `orbit` or `pictureStack` |
 | states one number | `statCard` |
 | lists steps or items one by one | `checklist` |
+| ranks or sorts things | `tierList` |
 | contrasts before and after, or shows proof | `overShoulder` or `gradeSwipe` |
 | opens a video or section | `silhouetteIntro` |
+| runs long with no other beat (shorts) | `followCam` under everything |
+
+For a move no helper covers, keyframe it: `TH.camera` for the camera and
+`TH.keys` for any layer (see "Settings and keyframes" in effects.md).
 
 ## Workflow
 
@@ -54,16 +58,16 @@ cool", leave the shot alone.
 3. **Plan the beats** in `EFFECTS-PLAN.md`: time, anchor phrase, effect, why.
    Respect the density caps in the motion rules. Post the plan to the user and
    keep going unless they asked to approve it first.
-4. **Cut out** each window that has `textBehind`, `spotlight`, `orbit`,
-   `overShoulder`, or `silhouetteIntro`, and make freeze stills with
+4. **Cut out** each window that has `textBehind`, `wordStack`,
+   `photoBehind`, `spotlight`, `orbit`, `overShoulder`, or `silhouetteIntro`, and make freeze stills with
    `node scripts/freeze-still.mjs <clip> --at <s>`:
    `node scripts/cutout.mjs <clip> --from <start> --to <end>` pads 0.3 s each
    side, snaps to frames, checks the frame count, and prints the `<video>` tag.
    CoreML on Apple Silicon is fast; CPU runs about 2 frames a second at 1080p,
    so start cut-outs in the background and keep building.
 5. **Build** the layer stack from `references/effects.md`. Copy
-   `runtime/th-effects.js` and the GSAP build from `node_modules/gsap/dist/`
-   into the project's `assets/`. Call `TH.setup` once with the brand's
+   `runtime/th-effects.js`, `runtime/th-effects.css`, and the GSAP build from
+   `node_modules/gsap/dist/` into the project's `assets/`. Call `TH.setup` once with the brand's
    intensity, then one helper per beat.
 6. **Verify** (gates below), then render per `hyperframes-cli`.
 
@@ -85,10 +89,10 @@ cool", leave the shot alone.
 
 - Never cover the face (eyes to chin). Cards and tags sit beside the head or
   below the chin.
-- One camera move at a time on `#th-camera` (`hookSettle`, `slowPush`,
-  `leanIn`, `lockedOn`, `overShoulder`); `followCam` drives `#th-rig`, so
-  it can run under pushes and punch-ins.
-- One hard punch per sentence at most, and no two punch-ins within 4 s.
+- One camera move at a time on `#th-camera` (`jumpZoom`, `slowPush`,
+  `camera`, `lockedOn`, `overShoulder`); `followCam` drives `#th-rig`, so
+  it can run under jump zooms and pushes.
+- No two jump zooms within 6 s.
 - Cut-outs come from the same edited file the plate plays, at the same frame
   rate. Re-run `cutout.mjs` after any re-cut.
 - Keep shorts content inside the platform safe zone (`docs/SHORT-FORM.md`).
