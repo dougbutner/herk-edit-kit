@@ -717,20 +717,29 @@
     var margin = s.width * 0.04;
     var advance = p.advance || 0.45;
     var rowH = s.height * p.size * 0.92;
+    // Off-centre speakers leave one side too narrow for big words: stack them
+    // all on the roomy side instead of alternating (`side` forces it).
+    var roomL = f.x - f.faceW * 0.35 - margin;
+    var roomR = s.width - margin - (f.x + f.faceW * 0.35);
+    var only = p.side || (Math.min(roomL, roomR) < Math.max(roomL, roomR) * 0.5 ? (roomL > roomR ? 'left' : 'right') : null);
     words.forEach(function (w, i) {
       var t = times[i];
       if (t == null) return;
-      var side = i % 2 === 0 ? 'left' : 'right';
-      var row = Math.floor((i % (p.max * 2)) / 2);
-      var room = side === 'left' ? f.x - f.faceW * 0.35 - margin : s.width - margin - (f.x + f.faceW * 0.35);
+      var side = only || (i % 2 === 0 ? 'left' : 'right');
+      var row = only ? i % p.max : Math.floor((i % (p.max * 2)) / 2);
+      var y = Math.max(s.safeTop, f.headTop) + row * rowH;
+      // Rows beside the shoulders and arms step outward, so the body hides
+      // only the edge of the last letter.
+      var off = f.faceW * (y > f.chin ? 1.6 : y + rowH > f.chin + 40 ? 0.75 : 0.35);
+      var room = side === 'left' ? f.x - off - margin : s.width - margin - (f.x + off);
       var size = Math.min(s.height * p.size, room / (Math.max(1, w.textContent.trim().length) * advance));
       w.style.position = 'absolute';
       w.style.fontSize = Math.floor(size) + 'px';
       w.style.lineHeight = '0.9';
       w.style.whiteSpace = 'nowrap';
-      w.style.top = Math.round(Math.max(s.safeTop, f.headTop) + row * rowH) + 'px';
-      if (side === 'left') w.style.right = Math.round(s.width - (f.x - f.faceW * 0.35)) + 'px';
-      else w.style.left = Math.round(f.x + f.faceW * 0.35) + 'px';
+      w.style.top = Math.round(y) + 'px';
+      if (side === 'left') w.style.right = Math.round(s.width - (f.x - off)) + 'px';
+      else w.style.left = Math.round(f.x + off) + 'px';
       w.style.opacity = '0';
       tl.set(w, { opacity: 1, scale: p.from, transformOrigin: side === 'left' ? '100% 50%' : '0% 50%' }, t);
       tl.to(w, { scale: 1, duration: p.pop, ease: 'expo.out' }, t);
@@ -754,9 +763,10 @@
     var lx = side === 'right' ? f.x + f.faceW * 1.7 : f.x - f.faceW * 1.7;
     var ly = f.headTop + (f.chin - f.headTop) * 0.1;
     if (label) {
-      label.style.left = Math.round(lx) + 'px';
+      // Anchor by the edge nearest the face: GSAP owns the label's transform.
+      label.style.left = side === 'right' ? Math.round(lx) + 'px' : 'auto';
+      label.style.right = side === 'right' ? 'auto' : Math.round(s.width - lx) + 'px';
       label.style.top = Math.round(ly - 40) + 'px';
-      label.style.transform = side === 'right' ? 'none' : 'translateX(-100%)';
     }
     var ns = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS ? document.createElementNS(ns, 'svg') : document.createElement('svg');
@@ -808,6 +818,9 @@
     // Keep the whole cluster, and the picked picture at its focus size, inside the frame.
     var reach = size * 0.6 + size * 0.5 * (p.grow || 1.6);
     var baseX = side === 'right' ? f.x + f.faceW * 1.9 : f.x - f.faceW * 1.9;
+    // The whole cluster stays clear of the face.
+    var clear = f.faceW * 0.75 + size * 1.15;
+    baseX = side === 'right' ? Math.max(baseX, f.x + clear) : Math.min(baseX, f.x - clear);
     baseX = Math.max(reach, Math.min(s.width - reach, baseX));
     var baseY = Math.max(s.safeTop + picH * 0.5 * (p.grow || 1.6) + 10, Math.min(s.height - picH * 0.9, f.y));
     var spots = [[-0.55, -0.35, -8], [0.5, -0.45, 7], [-0.35, 0.5, 5], [0.6, 0.42, -6], [0, 0, 2]];

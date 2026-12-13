@@ -120,11 +120,12 @@ A word rising from behind the speaker.
 - `exitStyle: 'blow'` grows the word past the camera as it blurs out; the
   default sinks it back behind the speaker.
 
-#### wordStack `{ el, start, end, at, max }`
+#### wordStack `{ el, start, end, at, max, side }`
 Big words pop in behind the speaker the moment each is said, alternating left
 and right of the head and stacking down, up to `max` (3) on screen. Author
 `.th-stack-word` children in `el` (in `#th-behind`); `at` lists each word's
-second. For a list of short words.
+second. When one side has less than half the room of the other, every word
+stacks on the roomy side (`side` forces one). For a list of short words.
 
 #### photoBehind `{ el, start, end, at, side }`
 Proof photos pop in behind the head, one per beat, each replacing the last
