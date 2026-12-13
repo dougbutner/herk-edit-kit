@@ -157,6 +157,25 @@ Shorts get no intro. They open on the hook with the caption already running.
 - Pacing: let a concept land. One card per idea, held for at least the full
   spoken phrase.
 
+## Talking-head effects
+
+Use the `talking-head-effects` skill at intensity `calm`. The academy teaches;
+effects underline an idea and then get out of the way.
+
+- Allowed: `hookSettle` (shorts and long-form cold open), `slowPush`,
+  `leanIn` (1.07, never the viral 1.3), `textBehind`, `spotlight`, `nameTag`
+  (built to the lower-third spec above), and `followCam` on shorts only.
+- `textBehind`: Bebas Neue, `--aa-gold`, 1 to 2 words naming the concept
+  ("ONENESS", "INNER LIGHT"). It sinks back behind the speaker as its exit;
+  that reverse entrance is the one allowed effect exit.
+- `spotlight`: dim the room to 60% with the `--aa-indigo` / `--aa-nebula`
+  glow behind the head. Reserve it for the inward, contemplative line, at most
+  twice per long-form video.
+- Long-form: at most one effect per spoken idea; whole paragraphs stay clean.
+  Shorts: first effect between 1.5 and 3.5 s, at most 4 per 12 s.
+- Not for this brand: hard punch-ins with motion blur, speed ramps, stamps,
+  glitches, confetti, and social-UI mockups.
+
 ## Copy
 
 Titles, chips, and descriptions follow

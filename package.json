@@ -19,14 +19,16 @@
     "test:media": "node scripts/smoke-media.mjs",
     "validate:short-form": "node .claude/skills/short-form-edit/scripts/validate-plan.mjs",
     "validate:footage": "node .claude/skills/short-form-edit/scripts/validate-footage.mjs",
-    "preflight:all": "node scripts/preflight-all.mjs"
+    "preflight:all": "node scripts/preflight-all.mjs",
+    "track-face": "node scripts/track-face.mjs",
+    "cutout": "node scripts/cutout.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
-    "hyperframes": "0.7.109",
     "gsap": "3.14.2",
+    "hyperframes": "0.10.41",
     "playwright": "^1.59.1"
   }
 }

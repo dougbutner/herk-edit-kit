@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+import vm from 'node:vm';
+import { buildTrack, cleanSamples, sampleAt, focusBetween, headTravel, behindWordTop, pushOrigin, HAIR_ABOVE_BOX } from '../scripts/lib/face-track.mjs';
+
+const root = resolve(import.meta.dirname, '..');
+const boxes = [
+  { t: 0, box: [0.45, 0.2, 0.15, 0.27] },
+  { t: 1, box: null },
+  { t: 2, box: [0.47, 0.22, 0.15, 0.27] },
+  { t: 4, box: [0.43, 0.2, 0.16, 0.28] },
+];
+
+test('cleanSamples drops frames without a face and sorts by time', () => {
+  const s = cleanSamples([boxes[2], boxes[1], boxes[0]]);
+  assert.deepEqual(s.map((x) => x.t), [0, 2]);
+});
+
+test('sampleAt interpolates between samples and clamps at the ends', () => {
+  const s = cleanSamples(boxes);
+  assert.equal(sampleAt(s, 1).x.toFixed(3), '0.460');
+  assert.equal(sampleAt(s, -1).x, 0.45);
+  assert.equal(sampleAt(s, 9).x, 0.43);
+});
+
+test('buildTrack fills every frame, smooths, and derives head top and chin', () => {
+  const track = buildTrack(boxes, { duration: 4, fps: 10, smoothSeconds: 0.4 });
+  assert.equal(track.frames.length, 41);
+  const f = track.frames[0];
+  assert.ok(Math.abs(f.headTop - (f.y - HAIR_ABOVE_BOX * f.h)) < 1e-3);
+  assert.ok(Math.abs(f.chin - (f.y + f.h)) < 1e-3);
+  for (let i = 1; i < track.frames.length; i += 1) assert.ok(track.frames[i].t > track.frames[i - 1].t);
+});
+
+test('buildTrack refuses a clip with no face', () => {
+  assert.throws(() => buildTrack([{ t: 0, box: null }], { duration: 1 }), /No face/);
+});
+
+test('focus, travel, and push origin describe a window', () => {
+  const track = buildTrack(boxes, { duration: 4, fps: 10, smoothSeconds: 0 });
+  const f = focusBetween(track, 0, 2);
+  assert.ok(f.cx > 0.5 && f.cx < 0.56);
+  assert.ok(headTravel(track, 0, 4) > 0);
+  const o = pushOrigin(track, 0, 2, { width: 1920, height: 1080 });
+  assert.equal(o.originX, Math.round(f.cx * 1920));
+});
+
+test('behindWordTop keeps the baseline just under the head top, or reports no room', () => {
+  const track = buildTrack([{ t: 0, box: [0.4, 0.3, 0.2, 0.2] }, { t: 1, box: [0.4, 0.3, 0.2, 0.2] }], { duration: 1, fps: 10, smoothSeconds: 0 });
+  const top = behindWordTop(track, 0, 1, { fontSize: 200, frameHeight: 1920, safeTop: 220 });
+  const headPx = (0.3 - HAIR_ABOVE_BOX * 0.2) * 1920;
+  assert.equal(top, Math.round(headPx + 0.15 * 200 - 0.72 * 200));
+  assert.equal(behindWordTop(track, 0, 1, { fontSize: 200, frameHeight: 400, safeTop: 220 }), null);
+});
+
+test('th-effects runtime builds tweens from a face track without a browser clock', () => {
+  const calls = [];
+  const el = { style: {}, textContent: 'GAME CHANGER', setAttribute() {}, appendChild() {}, querySelector: () => null };
+  const sandbox = {
+    window: {
+      FACE_TRACK: { width: 1920, height: 1080, frames: [[0, 0.5, 0.35, 0.15, 0.27, 0.11, 0.47], [10, 0.52, 0.36, 0.15, 0.27, 0.12, 0.48]] },
+      getComputedStyle: () => ({ fontSize: '300px' }),
+    },
+    document: { querySelector: (q) => (q === '#word' ? el : { style: {} }), createElement: () => ({ style: {} }) },
+  };
+  vm.runInNewContext(readFileSync(join(root, '.claude/skills/talking-head-effects/runtime/th-effects.js'), 'utf8'), sandbox);
+  const TH = sandbox.window.TH;
+  const tl = new Proxy({}, { get: (_, name) => (...args) => { calls.push([name, args]); return tl; } });
+  TH.setup({ width: 1920, height: 1080, intensity: 'calm', safeTop: 60 });
+  TH.hookSettle(tl, {});
+  TH.slowPush(tl, { start: 2, end: 6 });
+  TH.leanIn(tl, { at: 7 });
+  TH.followCam(tl, { start: 0, end: 2 });
+  TH.textBehind(tl, { el: '#word', start: 1, end: 3, place: 'wall' });
+  TH.spotlight(tl, { start: 4, end: 8 });
+  assert.ok(calls.length > 10);
+  assert.ok(calls.every(([, args]) => args.every((a) => a === undefined || typeof a !== 'number' || Number.isFinite(a))));
+  const pushIn = calls.find(([name, args]) => name === 'to' && args[0] === '#th-camera' && args[1].scale === 1.05);
+  assert.ok(pushIn, 'calm slow push goes to 1.05');
+  assert.equal(el.style.fontSize !== undefined, true);
+  assert.throws(() => TH.setup({ width: 1, height: 1, intensity: 'loud' }), /unknown intensity/);
+});
