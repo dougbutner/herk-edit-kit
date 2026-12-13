@@ -43,6 +43,13 @@ test('a false detection on a shirt is dropped, real head movement is kept', () =
   assert.ok(track.frames.every((f) => Math.abs(f.cy - 0.353) < 0.002));
 });
 
+test('cuts keep each shot\'s face position to itself', () => {
+  const two = Array.from({ length: 17 }, (_, i) => ({ t: i / 4, box: [i < 8 ? 0.2 : 0.7, 0.2, 0.1, 0.18] }));
+  const track = buildTrack(two, { duration: 4, fps: 30, cuts: [2] });
+  assert.ok(track.frames.filter((f) => f.t < 1.999).every((f) => f.x === 0.2));
+  assert.ok(track.frames.filter((f) => f.t >= 2).every((f) => f.x === 0.7));
+});
+
 test('buildTrack refuses a clip with no face', () => {
   assert.throws(() => buildTrack([{ t: 0, box: null }], { duration: 1 }), /No face/);
 });

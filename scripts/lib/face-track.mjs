@@ -63,19 +63,29 @@ export function sampleAt(samples, t) {
  * Resample to a fixed rate and smooth with a centred moving average.
  * Detectors jitter a few pixels per frame; a camera that follows that jitter
  * reads as shaky, so the default window is half a second.
+ * `cuts` lists the hard cuts in seconds: each shot is cleaned, interpolated and
+ * smoothed on its own, so the face never drifts toward the next shot's framing.
  */
-export function buildTrack(boxes, { duration, fps = 30, smoothSeconds = 0.5 } = {}) {
+export function buildTrack(boxes, { duration, fps = 30, smoothSeconds = 0.5, cuts = [] } = {}) {
   const found = cleanSamples(boxes);
-  const samples = rejectOutliers(found);
+  const edges = [...cuts].filter((c) => c > 0).sort((a, b) => a - b);
+  const shotOf = (t) => edges.filter((c) => t >= c - 1e-4).length;
+  const shots = new Map();
+  for (const s of found) shots.set(shotOf(s.t), [...(shots.get(shotOf(s.t)) || []), s]);
+  for (const [k, list] of shots) shots.set(k, rejectOutliers(list));
+  const samples = [...shots.values()].flat().sort((a, b) => a.t - b.t);
   if (!samples.length) throw new Error('No face found in any sampled frame.');
   const end = Number.isFinite(duration) ? duration : samples[samples.length - 1].t;
   const count = Math.max(1, Math.round(end * fps) + 1);
   const raw = [];
-  for (let i = 0; i < count; i += 1) raw.push(sampleAt(samples, i / fps));
+  for (let i = 0; i < count; i += 1) raw.push(sampleAt(shots.get(shotOf(i / fps)) || samples, i / fps));
   const half = Math.max(0, Math.round((smoothSeconds * fps) / 2));
+  const shotIds = raw.map((_, i) => shotOf(i / fps));
   const frames = raw.map((_, i) => {
-    const from = Math.max(0, i - half);
-    const to = Math.min(raw.length - 1, i + half);
+    let from = i;
+    let to = i;
+    while (from > 0 && i - from < half && shotIds[from - 1] === shotIds[i]) from -= 1;
+    while (to < raw.length - 1 && to - i < half && shotIds[to + 1] === shotIds[i]) to += 1;
     const acc = { x: 0, y: 0, w: 0, h: 0 };
     for (let j = from; j <= to; j += 1) for (const key of Object.keys(acc)) acc[key] += raw[j][key];
     const n = to - from + 1;

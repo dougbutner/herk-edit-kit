@@ -8,7 +8,7 @@
 // Prints the .th-freeze block to place in #th-over.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -40,7 +40,12 @@ const cut = join(outDir, `${stem}-cut.png`);
 // Decode from the start of the second before, then step to the exact frame.
 run('ffmpeg', ['-v', 'error', '-y', '-ss', Math.max(0, at - 1).toFixed(6), '-i', video, '-vf', `select=gte(n\\,${Math.round(Math.min(at, 1) * fps)})`, '-frames:v', '1', still]);
 const hf = existsSync(join(KIT, 'node_modules/.bin/hyperframes')) ? join(KIT, 'node_modules/.bin/hyperframes') : 'hyperframes';
-run(hf, ['remove-background', still, '-o', cut], true);
+const soft = join(outDir, `.${stem}-soft.png`);
+run(hf, ['remove-background', still, '-o', soft], true);
+// The sticker outline amplifies faint alpha into white smears (a chair edge, a
+// shadow), so drop everything under half opacity and firm up the rest.
+run('ffmpeg', ['-v', 'error', '-y', '-i', soft, '-vf', "format=rgba,lutrgb=a='clip((val-140)*2.6,0,255)'", '-frames:v', '1', cut]);
+rmSync(soft, { force: true });
 
 const src = (p) => (p.includes('/assets/') ? p.slice(p.lastIndexOf('/assets/') + 1) : p);
 console.log(`Wrote ${still} and ${cut} (frame ${frame}, ${at.toFixed(3)} s).`);

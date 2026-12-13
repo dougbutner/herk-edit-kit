@@ -296,14 +296,13 @@
     var glow = document.querySelector(s.glow);
     var r = Math.round(f.faceW * 2.2);
     if (dim) {
-      dim.style.background = 'radial-gradient(circle ' + r * 1.4 + 'px at ' + Math.round(f.x) + 'px ' + Math.round(f.y) + 'px, rgba(0,0,0,0) 0%, rgba(0,0,0,' + p.dim + ') 100%)';
+      // Painted on the timeline: silhouetteIntro and other spotlights share #th-dim.
+      tl.set(dim, { background: 'radial-gradient(circle ' + r * 1.4 + 'px at ' + Math.round(f.x) + 'px ' + Math.round(f.y) + 'px, rgba(0,0,0,0) 0%, rgba(0,0,0,' + p.dim + ') 100%)' }, p.start - 0.001);
       tl.fromTo(dim, { opacity: 0 }, { opacity: 1, duration: p.ramp, ease: 'sine.inOut', immediateRender: true }, p.start);
       tl.to(dim, { opacity: 0, duration: p.ramp, ease: 'sine.inOut' }, p.end - p.ramp);
     }
     if (glow && p.glow !== false) {
-      glow.style.left = Math.round(f.x - r) + 'px';
-      glow.style.top = Math.round(f.y - r) + 'px';
-      glow.style.width = glow.style.height = r * 2 + 'px';
+      tl.set(glow, { left: Math.round(f.x - r) + 'px', top: Math.round(f.y - r) + 'px', width: r * 2 + 'px', height: r * 2 + 'px' }, p.start - 0.001);
       tl.fromTo(glow, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: p.ramp * 1.5, ease: 'sine.out', immediateRender: true }, p.start);
       tl.to(glow, { scale: 1.06, duration: Math.max(0.1, p.end - p.start - p.ramp * 2.5), ease: 'sine.inOut' }, p.start + p.ramp * 1.5);
       tl.to(glow, { opacity: 0, duration: p.ramp, ease: 'sine.inOut' }, p.end - p.ramp);
@@ -454,7 +453,10 @@
     var over = layer('#th-over');
     var frontHost = make(over, 'th-orbit-front', { left: '0', top: '0', width: s.width + 'px', height: s.height + 'px' });
     var f = focus(p.start, p.end);
-    var rx = f.faceW * p.radius * 1.6;
+    var cardW = (cards[0].offsetWidth || 160) * p.size;
+    // Off-centre speakers: shrink the ring so no card is cut by the frame edge.
+    var rx = Math.min(f.faceW * p.radius * 1.6, Math.min(f.x, s.width - f.x) - cardW * 0.6 - s.width * 0.02);
+    rx = Math.max(rx, f.faceW * 0.5 + cardW * 0.55);
     // The ring is tilted so the near side passes under the chin (never over
     // the mouth) and the far side passes behind the head.
     var cardH = (cards[0].offsetHeight || 160) * p.size;
@@ -589,18 +591,23 @@
   function gradeSwipe(tl, o) {
     var s = need(), p = Object.assign({}, s.p.swipe, o);
     var g = layer('#th-grade');
-    g.style.backdropFilter = g.style.webkitBackdropFilter = p.look;
+    // The flat look lies over the graded plate and is wiped away. (Grading on top
+    // of a flattened plate cannot bring back the colour the flat look removed.)
+    g.style.backdropFilter = g.style.webkitBackdropFilter = p.before;
     var plate = document.querySelector('#th-plate');
+    var plain = p.look.replace(/\([^)]*\)/g, '(1)');
     var line = make(g.parentNode || layer(s.camera), 'th-swipe-line', { top: '0', left: '0', width: '4px', height: s.height + 'px', background: '#fff', boxShadow: '0 0 24px rgba(255,255,255,.8)', opacity: '0' });
     if (plate) {
-      tl.fromTo(plate, { filter: 'none' }, { filter: p.before, duration: 0.25, ease: 'sine.inOut', immediateRender: false }, p.start);
-      tl.to(plate, { filter: 'none', duration: 0.3, ease: 'sine.inOut' }, p.end - 0.3);
+      tl.fromTo(plate, { filter: plain }, { filter: p.look, duration: 0.25, ease: 'sine.inOut', immediateRender: false }, p.start);
+      tl.to(plate, { filter: plain, duration: 0.3, ease: 'sine.inOut' }, p.end - 0.3);
+      tl.set(plate, { filter: 'none' }, p.end);
     }
     var t0 = p.start + 0.6;
-    tl.fromTo(g, { clipPath: 'inset(0 100% 0 0)', opacity: 1 }, { clipPath: 'inset(0 0% 0 0)', duration: p.wipe, ease: 'power2.inOut', immediateRender: true }, t0);
+    tl.fromTo(g, { opacity: 0, clipPath: 'inset(0 0 0 0%)' }, { opacity: 1, clipPath: 'inset(0 0 0 0%)', duration: 0.25, ease: 'sine.inOut', immediateRender: true }, p.start);
+    tl.to(g, { clipPath: 'inset(0 0 0 100%)', duration: p.wipe, ease: 'power2.inOut' }, t0);
     tl.fromTo(line, { x: 0, opacity: 1 }, { x: s.width, duration: p.wipe, ease: 'power2.inOut', immediateRender: false }, t0);
     tl.set(line, { opacity: 0 }, t0 + p.wipe);
-    tl.to(g, { opacity: 0, duration: 0.3, ease: 'sine.inOut' }, p.end - 0.3);
+    tl.set(g, { opacity: 0 }, t0 + p.wipe);
   }
 
   /**

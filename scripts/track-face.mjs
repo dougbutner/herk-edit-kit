@@ -8,7 +8,8 @@
 //
 // Usage:
 //   node scripts/track-face.mjs <video> [--out assets/face-track] [--rate 4]
-//        [--start 0] [--end <duration>] [--smooth 0.5]
+//        [--start 0] [--end <duration>] [--smooth 0.5] [--cuts 5,10.2]
+//   --cuts: hard cuts in seconds; each shot is smoothed on its own
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -19,7 +20,7 @@ import { buildTrack } from './lib/face-track.mjs';
 const KIT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 if (!args.length || args.includes('--help')) {
-  console.log('Usage: node scripts/track-face.mjs <video> [--out assets/face-track] [--rate 4] [--start s] [--end s] [--smooth 0.5]');
+  console.log('Usage: node scripts/track-face.mjs <video> [--out assets/face-track] [--rate 4] [--start s] [--end s] [--smooth 0.5] [--cuts 5,10.2]');
   process.exit(args.length ? 0 : 1);
 }
 const opt = (name, fallback) => {
@@ -39,6 +40,7 @@ const start = Number(opt('start', 0));
 const end = Math.min(duration, Number(opt('end', duration)));
 const rate = Number(opt('rate', 4));
 const smooth = Number(opt('smooth', 0.5));
+const cuts = String(opt('cuts', '')).split(',').filter(Boolean).map(Number);
 const out = resolve(opt('out', join(dirname(video), 'face-track')).replace(/\.(json|js)$/, ''));
 const samples = Math.max(2, Math.ceil((end - start) * rate) + 1);
 
@@ -49,7 +51,7 @@ const measured = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1
 if (!measured.ok) fail(`measure face failed: ${measured.error || 'unknown error'}${measured.fix ? ` (${measured.fix})` : ''}`);
 if (!measured.frames_with_face) fail('No face found. Is this a talking-head shot?');
 
-const track = buildTrack(measured.boxes, { duration: end, fps: Math.round(fps), smoothSeconds: smooth });
+const track = buildTrack(measured.boxes, { duration: end, fps: Math.round(fps), smoothSeconds: smooth, cuts });
 const result = {
   source: video,
   width: stream.width,
