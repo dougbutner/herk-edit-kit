@@ -1,21 +1,22 @@
 ---
 name: talking-head-effects
-description: Add face-tracked effects to talking-head footage in HyperFrames - words that sit behind the speaker's head, slow pushes, punch-ins on an emphasis word, a soft follow-cam, a hook settle-zoom, a spotlight that dims the room, and name tags - with a calm or viral intensity per brand. Use when asked for text behind the head, behind-the-speaker words, punch-ins, zooms on a word, follow-cam, spotlight, face tracking, or "viral talking-head effects" on a long-form or short-form edit.
+description: Add face-tracked effects to talking-head footage in HyperFrames - words behind the speaker's head, pushes, punch-ins, follow-cam, hook settle-zoom, spotlight, name tags, locked-on brackets, freeze frames with a sticker outline, orbiting cards, stat cards, checklists, over-the-shoulder cards, before/after grade swipes, and silhouette intros - with calm, bold, or viral intensity per brand. Use when asked for text behind the head, behind-the-speaker words, punch-ins, zooms on a word, follow-cam, spotlight, face tracking, freeze frame, orbit, locked-on, stat card, before/after, or "viral talking-head effects" on a long-form or short-form edit.
 ---
 
 # Talking-head effects
 
-Effects that know where the speaker's face is. Two local tools feed them:
+Effects that know where the speaker's face is. Local tools feed them:
 `scripts/track-face.mjs` (face boxes from `hyperframes measure face`, smoothed)
 and `scripts/cutout.mjs` (the speaker cut out with `hyperframes remove-background`
-for the seconds an effect sits behind them). Both run on the machine, no upload.
+for the seconds an effect sits behind them), and `scripts/freeze-still.mjs`
+(a still and its cut-out for a freeze frame). All run on the machine, no upload.
 `runtime/th-effects.js` turns a plan into GSAP tweens on the composition's one
 timeline.
 
 Read [references/motion-rules.md](references/motion-rules.md) before planning and
 [references/effects.md](references/effects.md) for the layer stack and each
 effect's call. The brand's DESIGN.md sets the intensity and the type; for
-Aquarius Academy that is `calm` (see its "Talking-head effects" section).
+Aquarius Academy that is `bold` (see its "Talking-head effects" section).
 
 ## When an effect earns its place
 
@@ -33,6 +34,13 @@ cool", leave the shot alone.
 | turns inward, quiet, or profound | `spotlight` |
 | introduces a person or source | `nameTag` (the brand's lower third) |
 | runs long with no other beat (shorts) | `followCam` under everything |
+| points at the speaker or a person ("me", "this guy") | `lockedOn` |
+| is a pause, a reveal, or "this is the moment" | `freezeFrame` |
+| lists a set of things at once | `orbit` |
+| states one number | `statCard` |
+| lists steps or items one by one | `checklist` |
+| contrasts before and after, or shows proof | `overShoulder` or `gradeSwipe` |
+| opens a video or section | `silhouetteIntro` |
 
 ## Workflow
 
@@ -46,7 +54,9 @@ cool", leave the shot alone.
 3. **Plan the beats** in `EFFECTS-PLAN.md`: time, anchor phrase, effect, why.
    Respect the density caps in the motion rules. Post the plan to the user and
    keep going unless they asked to approve it first.
-4. **Cut out** each window that has `textBehind` or `spotlight`:
+4. **Cut out** each window that has `textBehind`, `spotlight`, `orbit`,
+   `overShoulder`, or `silhouetteIntro`, and make freeze stills with
+   `node scripts/freeze-still.mjs <clip> --at <s>`:
    `node scripts/cutout.mjs <clip> --from <start> --to <end>` pads 0.3 s each
    side, snaps to frames, checks the frame count, and prints the `<video>` tag.
    CoreML on Apple Silicon is fast; CPU runs about 2 frames a second at 1080p,
@@ -75,7 +85,8 @@ cool", leave the shot alone.
 
 - Never cover the face (eyes to chin). Cards and tags sit beside the head or
   below the chin.
-- One camera move at a time on `#th-camera`; `followCam` drives `#th-rig`, so
+- One camera move at a time on `#th-camera` (`hookSettle`, `slowPush`,
+  `leanIn`, `lockedOn`, `overShoulder`); `followCam` drives `#th-rig`, so
   it can run under pushes and punch-ins.
 - One hard punch per sentence at most, and no two punch-ins within 4 s.
 - Cut-outs come from the same edited file the plate plays, at the same frame
