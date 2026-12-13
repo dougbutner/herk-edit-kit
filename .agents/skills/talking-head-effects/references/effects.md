@@ -14,14 +14,17 @@ animates them, never the `<video>`). Videos are muted; the voice is a sibling
     <div id="th-camera">               <!-- hook, pushes, punch-ins: scale around the face -->
       <video id="th-plate" src="assets/edited.mp4" muted playsinline
              data-start="0" data-duration="62.4" data-track-index="0"></video>
+      <div id="th-grade"></div>         <!-- gradeSwipe: graded look, wiped in -->
       <div id="th-dim"></div>           <!-- spotlight: darkens the room -->
       <div id="th-glow"></div>          <!-- spotlight: brand glow behind the head -->
       <div id="th-behind">              <!-- words and cards behind the speaker -->
         <div id="w-oneness" class="clip th-word" data-start="12.1" data-duration="2.4" data-track-index="1">ONENESS</div>
       </div>
-      <!-- from scripts/cutout.mjs; one per behind/spotlight window -->
-      <video id="th-subject-11-80" class="th-subject" src="assets/cutouts/subject-11.80.webm" muted playsinline
-             data-start="11.800" data-duration="3.000" data-track-index="2"></video>
+      <div id="th-subjects">            <!-- from scripts/cutout.mjs; one per window that needs one -->
+        <video id="th-subject-11-80" class="th-subject" src="assets/cutouts/subject-11.80.webm" muted playsinline
+               data-start="11.800" data-duration="3.000" data-track-index="2"></video>
+      </div>
+      <div id="th-over"></div>          <!-- over the speaker, in the picture: brackets, orbit fronts, freezes -->
     </div>
   </div>
   <div id="th-front">                   <!-- tags, captions, logo: never moved by the camera -->
@@ -38,7 +41,8 @@ animates them, never the `<video>`). Videos are muted; the voice is a sibling
 #root { position: relative; overflow: hidden; }
 #th-rig, #th-camera { position: absolute; inset: 0; }
 #th-plate, .th-subject { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-#th-dim, #th-behind, #th-front { position: absolute; inset: 0; }
+#th-grade, #th-dim, #th-behind, #th-subjects, #th-over, #th-front { position: absolute; inset: 0; }
+#th-grade { clip-path: inset(0 100% 0 0); }
 #th-dim, #th-glow { opacity: 0; }
 #th-glow { position: absolute; border-radius: 50%;
   background: radial-gradient(circle, rgba(75,0,130,.55) 0%, rgba(32,24,72,.35) 45%, rgba(32,24,72,0) 70%); }
@@ -59,7 +63,7 @@ Load order: GSAP, `face-track.js`, `th-effects.js`, then the timeline.
 <script src="assets/th-effects.js"></script>
 <script>
   const tl = gsap.timeline({ paused: true });
-  TH.setup({ width: 1920, height: 1080, intensity: 'calm', safeTop: 60 });
+  TH.setup({ width: 1920, height: 1080, intensity: 'bold', safeTop: 60 });
   TH.hookSettle(tl, { start: 0 });
   TH.nameTag(tl, { el: '#tag-gudasol', start: 3.0, end: 7.0 });
   TH.slowPush(tl, { start: 7.4, end: 11.6 });
@@ -114,6 +118,50 @@ inward line, once or twice a video.
 Wipes a `.th-chip` open and lifts a `.th-line` under it. Style and place it
 with the brand's lower-third spec; it sits in `#th-front`, so the camera never
 moves it.
+
+### lockedOn `{ start, end, label, zoom }`
+Corner brackets snap onto the face from oversize, ride it, and the camera
+pushes in. `label` is a chip under the chin (style `.th-lock-label`). Use for
+"this person", "me", or a name. Uses `#th-camera`.
+
+### freezeFrame `{ el, start, end }`
+The shot freezes, the room greys, and the speaker pops 4% with a white sticker
+outline, then a slow push holds it alive. Make the images with
+`node scripts/freeze-still.mjs <clip> --at <s>` and paste the printed
+`.th-freeze` block (still, cut-out, optional `.th-freeze-label`) into
+`#th-over`. The voice keeps playing, so freeze on a pause or a short label
+line, 2 to 3 s.
+
+### orbit `{ el, start, end, turns, radius, size }`
+Cards circle the head: in front under the chin, behind the head at the top.
+Author `.th-orbit-card` children inside `el` in `#th-behind`; the helper clones
+them into `#th-over`. Needs a cut-out. Use for "all of these", a set of
+tools, or the user's own art.
+
+### statCard `{ el, start, end, value, prefix, suffix, decimals, side }`
+A glass card beside the head (the roomier side unless `side` is given) whose
+`.th-value` counts up for half a second and lands exactly on `value`. One hero
+number, at least 4% of frame height. Author it in `#th-front`.
+
+### checklist `{ el, start, end, ticks, side }`
+A card beside the head whose `.th-item` rows light and tick (`.th-box`) at
+the seconds in `ticks`, each on its spoken word. Author it in `#th-front`.
+
+### overShoulder `{ el, start, end, zoom }`
+The camera pushes toward a card hung on the wall at head height, its corner
+tucked behind the speaker's head and shoulder. Author the card in
+`#th-behind`. Needs a cut-out. Use for before/after or a proof the speaker
+gestures to.
+
+### gradeSwipe `{ start, end, look, before }`
+The plate goes flat, then a white line wipes the graded look across the frame.
+Uses `#th-grade` (a `backdrop-filter` overlay). For "before and after" or a
+mood turn.
+
+### silhouetteIntro `{ start, hold, reveal, color }`
+The speaker opens as a black silhouette on a gold plate, then the room and
+their colour come up over about a second. Needs a cut-out from 0 s. Use as the
+first shot of a video or section.
 
 ## 9:16 from 16:9 source
 

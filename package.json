@@ -21,7 +21,8 @@
     "validate:footage": "node .claude/skills/short-form-edit/scripts/validate-footage.mjs",
     "preflight:all": "node scripts/preflight-all.mjs",
     "track-face": "node scripts/track-face.mjs",
-    "cutout": "node scripts/cutout.mjs"
+    "cutout": "node scripts/cutout.mjs",
+    "freeze-still": "node scripts/freeze-still.mjs"
   },
   "engines": {
     "node": ">=22"

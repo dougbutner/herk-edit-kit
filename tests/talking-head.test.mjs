@@ -82,3 +82,36 @@ test('th-effects runtime builds tweens from a face track without a browser clock
   assert.equal(el.style.fontSize !== undefined, true);
   assert.throws(() => TH.setup({ width: 1, height: 1, intensity: 'loud' }), /unknown intensity/);
 });
+
+test('th-effects newer effects build finite tweens on a fake page', () => {
+  const calls = [];
+  const node = (cls = '') => {
+    const n = { className: cls, style: {}, children: [], textContent: '', offsetWidth: 500, offsetHeight: 160,
+      appendChild(c) { this.children.push(c); return c; }, setAttribute() {}, removeAttribute() {},
+      cloneNode() { return node(this.className); },
+      querySelector(q) { return this.querySelectorAll(q)[0] || node(q.slice(1)); },
+      querySelectorAll(q) { return q === '.th-orbit-card' || q === '.th-item' ? [node('a'), node('b'), node('c')] : []; } };
+    return n;
+  };
+  const page = {};
+  const sandbox = {
+    window: { FACE_TRACK: { width: 1920, height: 1080, frames: [[0, 0.5, 0.35, 0.15, 0.27, 0.11, 0.47], [30, 0.5, 0.35, 0.15, 0.27, 0.11, 0.47]] }, getComputedStyle: () => ({ fontSize: '200px' }) },
+    document: { querySelector: (q) => (page[q] ||= node(q)), createElement: () => node() },
+  };
+  vm.runInNewContext(readFileSync(join(root, '.claude/skills/talking-head-effects/runtime/th-effects.js'), 'utf8'), sandbox);
+  const TH = sandbox.window.TH;
+  const tl = new Proxy({}, { get: (_, name) => (...args) => { calls.push([name, args]); return tl; } });
+  TH.setup({ width: 1920, height: 1080, intensity: 'bold' });
+  TH.lockedOn(tl, { start: 1, end: 3, label: 'ME' });
+  TH.freezeFrame(tl, { el: '#fz', start: 4, end: 6 });
+  TH.orbit(tl, { el: '#orb', start: 6, end: 9 });
+  TH.statCard(tl, { el: '#stat', start: 9, end: 11, value: 42 });
+  TH.checklist(tl, { el: '#list', start: 11, end: 14, ticks: [11.5, 12, 12.5] });
+  TH.overShoulder(tl, { el: '#card', start: 14, end: 17 });
+  TH.gradeSwipe(tl, { start: 17, end: 20 });
+  TH.silhouetteIntro(tl, { start: 0 });
+  assert.ok(calls.length > 30);
+  for (const [, args] of calls) for (const a of args) if (typeof a === 'number') assert.ok(Number.isFinite(a));
+  const lockZoom = calls.find(([n, a]) => n === 'to' && a[0] === '#th-camera' && Math.abs(a[1].scale - 1.2) < 1e-9);
+  assert.ok(lockZoom, 'bold lock-on pushes to 1.2');
+});
