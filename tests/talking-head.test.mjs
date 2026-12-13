@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import vm from 'node:vm';
-import { buildTrack, cleanSamples, sampleAt, focusBetween, headTravel, behindWordTop, pushOrigin, HAIR_ABOVE_BOX } from '../scripts/lib/face-track.mjs';
+import { buildTrack, cleanSamples, rejectOutliers, sampleAt, focusBetween, headTravel, behindWordTop, pushOrigin, HAIR_ABOVE_BOX } from '../scripts/lib/face-track.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const boxes = [
@@ -32,6 +32,15 @@ test('buildTrack fills every frame, smooths, and derives head top and chin', () 
   assert.ok(Math.abs(f.headTop - (f.y - HAIR_ABOVE_BOX * f.h)) < 1e-3);
   assert.ok(Math.abs(f.chin - (f.y + f.h)) < 1e-3);
   for (let i = 1; i < track.frames.length; i += 1) assert.ok(track.frames[i].t > track.frames[i - 1].t);
+});
+
+test('a false detection on a shirt is dropped, real head movement is kept', () => {
+  const run = Array.from({ length: 12 }, (_, i) => ({ t: i / 4, box: [0.37 + i * 0.004, 0.29, 0.071, 0.126] }));
+  assert.equal(rejectOutliers(cleanSamples(run)).length, 12);
+  run[6] = { t: 1.5, box: [0.35, 0.44, 0.13, 0.23] };
+  const track = buildTrack(run, { duration: 2.75, fps: 30 });
+  assert.equal(track.rejected, 1);
+  assert.ok(track.frames.every((f) => Math.abs(f.cy - 0.353) < 0.002));
 });
 
 test('buildTrack refuses a clip with no face', () => {

@@ -30,10 +30,17 @@ const opt = (name, fallback) => {
 const video = resolve(args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')));
 if (!existsSync(video)) fail(`Video not found: ${video}`);
 
-const meta = JSON.parse(run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate:format=duration', '-of', 'json', video]));
+const meta = JSON.parse(run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate,height,color_space:format=duration', '-of', 'json', video]));
 const [num, den] = meta.streams[0].r_frame_rate.split('/').map(Number);
 const fps = num / (den || 1);
 const duration = Number(meta.format.duration);
+// remove-background writes BT.709 but decodes an untagged file as BT.601, which
+// shifts the speaker's skin tone against the plate. Untagged HD video is BT.709
+// in practice (and is how the browser shows the plate), so say so explicitly.
+const { height, color_space: colorSpace } = meta.streams[0];
+const tagHd = (!colorSpace || colorSpace === 'unknown') && height >= 720
+  ? ['-vf', 'setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709']
+  : [];
 const whole = args.includes('--whole');
 const pad = Number(opt('pad', 0.3));
 if (!whole && (opt('from') === undefined || opt('to') === undefined)) fail('Give --from and --to (seconds), or --whole.');
@@ -53,7 +60,7 @@ const windowFile = join(outDir, `.${stem}-window.mp4`);
 const subject = join(outDir, `${stem}.webm`);
 
 console.log(`Window ${from.toFixed(3)}s + ${length.toFixed(3)}s (${frames} frames at ${fps.toFixed(3)} fps)`);
-run('ffmpeg', ['-v', 'error', '-y', '-ss', from.toFixed(6), '-i', video, '-frames:v', String(frames), '-an', '-r', `${num}/${den || 1}`, '-fps_mode', 'cfr', '-c:v', 'libx264', '-crf', '12', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', windowFile]);
+run('ffmpeg', ['-v', 'error', '-y', '-ss', from.toFixed(6), '-i', video, '-frames:v', String(frames), '-an', ...tagHd, '-r', `${num}/${den || 1}`, '-fps_mode', 'cfr', '-c:v', 'libx264', '-crf', '12', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', windowFile]);
 
 const hf = existsSync(join(KIT, 'node_modules/.bin/hyperframes')) ? join(KIT, 'node_modules/.bin/hyperframes') : 'hyperframes';
 console.log('Removing the background (CoreML on Apple Silicon is fast; CPU runs about 2 frames a second at 1080p)...');
@@ -66,9 +73,12 @@ if (Math.abs(got - frames) > 1) fail(`Cut-out has ${got} frames, the window has 
 const rel = relative(process.cwd(), subject);
 // Compositions load media relative to the project folder, the parent of assets/.
 const src = subject.includes('/assets/') ? subject.slice(subject.lastIndexOf('/assets/') + 1) : rel;
+// Round the start down: a start even 0.3 ms after the frame boundary makes every
+// lookup land on the previous cut-out frame, one frame behind the plate.
+const startAttr = (Math.floor(from * 1e4 + 1e-6) / 1e4).toFixed(4);
 console.log(`Wrote ${rel} (${got} frames).`);
 console.log('Place it over the behind layer, inside the camera wrapper, with the same size and transform as the plate:');
-console.log(`  <video id="th-subject-${from.toFixed(2).replace(".", "-")}" class="th-subject" src="${src}" muted playsinline data-start="${from.toFixed(3)}" data-duration="${length.toFixed(3)}" data-track-index="2"></video>`);
+console.log(`  <video id="th-subject-${from.toFixed(2).replace(".", "-")}" class="th-subject" src="${src}" muted playsinline data-start="${startAttr}" data-duration="${length.toFixed(3)}" data-track-index="2"></video>`);
 
 function run(cmd, argv, inherit = false) {
   const r = spawnSync(cmd, argv, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: inherit ? ['ignore', 'inherit', 'inherit'] : 'pipe' });

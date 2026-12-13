@@ -17,6 +17,28 @@ export function cleanSamples(boxes) {
     .sort((a, b) => a.t - b.t);
 }
 
+/**
+ * Drop false detections. A cascade sometimes boxes a patterned shirt or a hand
+ * for one sample; smoothing would then drag the camera toward it. A sample is
+ * dropped when its centre or size is far from the median of its neighbours
+ * (about 1.25 s either side at the default 4 samples a second).
+ */
+export function rejectOutliers(samples, { reach = 5, maxShift = 0.35, maxResize = 0.3 } = {}) {
+  if (samples.length < 5) return samples;
+  const median = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
+  const kept = samples.filter((s, i) => {
+    const near = samples.slice(Math.max(0, i - reach), i + reach + 1);
+    const h = median(near.map((n) => n.h));
+    const w = median(near.map((n) => n.w));
+    const cx = median(near.map((n) => n.x + n.w / 2));
+    const cy = median(near.map((n) => n.y + n.h / 2));
+    return Math.abs(s.x + s.w / 2 - cx) <= maxShift * 2 * w
+      && Math.abs(s.y + s.h / 2 - cy) <= maxShift * h
+      && Math.abs(s.h - h) <= maxResize * h;
+  });
+  return kept.length ? kept : samples;
+}
+
 /** Linear interpolation of a sample at time t (clamped at the ends). */
 export function sampleAt(samples, t) {
   if (!samples.length) return null;
@@ -43,7 +65,8 @@ export function sampleAt(samples, t) {
  * reads as shaky, so the default window is half a second.
  */
 export function buildTrack(boxes, { duration, fps = 30, smoothSeconds = 0.5 } = {}) {
-  const samples = cleanSamples(boxes);
+  const found = cleanSamples(boxes);
+  const samples = rejectOutliers(found);
   if (!samples.length) throw new Error('No face found in any sampled frame.');
   const end = Number.isFinite(duration) ? duration : samples[samples.length - 1].t;
   const count = Math.max(1, Math.round(end * fps) + 1);
@@ -64,7 +87,7 @@ export function buildTrack(boxes, { duration, fps = 30, smoothSeconds = 0.5 } = 
     f.chin = round(Math.min(1, f.y + f.h), 4);
     return f;
   });
-  return { fps, duration: round(end, 4), sampled: samples.length, frames };
+  return { fps, duration: round(end, 4), sampled: samples.length, rejected: found.length - samples.length, frames };
 }
 
 /** Frames of a track inside [t0, t1]. */

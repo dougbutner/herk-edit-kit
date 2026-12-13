@@ -71,7 +71,7 @@ const compact = track.frames.filter((_, i) => i % step === 0).map((f) => [f.t, f
 writeFileSync(`${out}.js`, `window.FACE_TRACK = ${JSON.stringify({ width: stream.width, height: stream.height, fields: ['t', 'cx', 'cy', 'w', 'h', 'headTop', 'chin'], frames: compact })};\n`);
 
 const missed = measured.frames_sampled - measured.frames_with_face;
-console.log(`Wrote ${out}.json and ${out}.js: ${track.frames.length} frames, face height ${(measured.face_height * 100).toFixed(1)}% of frame${missed ? `, ${missed} sampled frames without a face (interpolated)` : ''}.`);
+console.log(`Wrote ${out}.json and ${out}.js: ${track.frames.length} frames, face height ${(measured.face_height * 100).toFixed(1)}% of frame${missed ? `, ${missed} sampled frames without a face (interpolated)` : ''}${track.rejected ? `, ${track.rejected} false detections dropped` : ''}.`);
 
 function run(cmd, argv) {
   const r = spawnSync(cmd, argv, { encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, HYPERFRAMES_NO_UPDATE_CHECK: '1' } });
