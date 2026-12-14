@@ -170,7 +170,8 @@ test('th-effects attention set (room, energy, type, tour, diagram) builds finite
   TH.pulseRing(tl, { at: [15, 16] });
   TH.lightSweep(tl, { at: 17 });
   TH.videoInText(tl, { el: '#knock', start: 18, end: 20 });
-  TH.cinemaBars(tl, { start: 20, end: 23 });
+  TH.lightSweep(tl, { at: 21.5, transition: true });
+  assert.equal(TH.cinemaBars, undefined, 'cinema bars were removed');
   TH.zoomTour(tl, { start: 23, end: 28, stops: [{ at: 24, point: 'face', label: 'HERE' }, { at: 26, point: [600, 700], zoom: 1.8 }] });
   TH.pausePoint(tl, { el: '#fz', start: 28, end: 33, diagram: { nodes: [{ id: 'a', text: 'Raw', def: 'what we shot', x: 0, y: 0 }, { id: 'b', text: 'Cut', x: 0.5, y: 1 }], links: [{ from: 'a', to: 'b', label: 'then' }], points: [{ from: 'b', to: 'face' }, { from: 'a', to: [100, 900] }] } });
   TH.mediaBehind(tl, { el: '#media', start: 33, end: 36, at: [33] });

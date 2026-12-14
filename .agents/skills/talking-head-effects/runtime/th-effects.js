@@ -40,13 +40,12 @@
     tour: { zoom: 1.6, glide: 0.8, ease: 'power3.inOut' },
     dolly: { amount: 0.3 },
     rack: { blur: 10, ramp: 0.6 },
-    parallax: { to: 1.12, depth: 0.94 },
+    parallax: { to: 1.3, depth: 0.8, ease: 'power2.inOut' },
     isolate: { ramp: 0.5, contrast: 1.15, dim: 0.85 },
     aura: { size: 10, ramp: 0.5, breath: 0.9 },
     pulse: { count: 3, gap: 0.22, life: 1.3, reach: 4.5 },
-    sweep: { duration: 1.1 },
+    sweep: { duration: 1.1, cut: 0.7 },
     knock: { hold: 0.9, through: 9 },
-    bars: { ratio: 2.39, slide: 0.5, push: 1.05 },
     swipe: { wipe: 1.1, look: 'saturate(1.5) contrast(1.18) brightness(1.03)', before: 'saturate(0.35) contrast(0.85) brightness(1.08)' },
     sil: { hold: 0.8, reveal: 1.2 },
   };
@@ -116,6 +115,8 @@
     var scale = { calm: 0.85, bold: 1, viral: 1.2 }[name];
     Object.keys(FX).forEach(function (k) { out[k] = Object.assign({ scale: scale }, FX[k]); });
     out.lock.zoom = 1 + (FX.lock.zoom - 1) * scale;
+    out.parallax.to = 1 + (FX.parallax.to - 1) * scale;
+    out.parallax.depth = 1 - (1 - FX.parallax.depth) * scale;
     out.freeze.push = 1 + (FX.freeze.push - 1) * scale;
     return out;
   }
@@ -942,17 +943,20 @@
   }
 
   /**
-   * Parallax push: the camera pushes in while the room grows less than the
-   * speaker, so the speaker comes forward out of the background. Needs a cut-out.
+   * Parallax push: the camera pushes in hard while the room grows much less
+   * than the speaker, so the speaker comes forward out of the background.
+   * The room never drops below the frame (to x depth >= 1). Needs a cut-out.
    */
   function parallaxPush(tl, o) {
     var s = need(), p = Object.assign({}, s.p.parallax, o);
     var room = layer('#th-room');
     var f = focus(p.start, p.end);
+    var depth = Math.max(p.depth, 1 / p.to);
+    var d = p.end - p.start;
     tl.set(s.camera, cam(1, f.x, f.y), p.start);
-    tl.to(s.camera, Object.assign(cam(p.to, f.x, f.y), { duration: p.end - p.start, ease: 'sine.inOut' }), p.start);
+    tl.to(s.camera, Object.assign(camAt(p.to, p.start, p.end), { duration: d, ease: p.ease }), p.start);
     tl.set(room, { transformOrigin: Math.round(f.x) + 'px ' + Math.round(f.y) + 'px', scale: 1 }, p.start);
-    tl.to(room, { scale: p.depth, duration: p.end - p.start, ease: 'sine.inOut' }, p.start);
+    tl.to(room, { scale: depth, duration: d, ease: p.ease }, p.start);
     tl.set(room, { scale: 1 }, p.end);
     tl.set(s.camera, cam(1, 0, 0), p.end);
   }
@@ -1012,11 +1016,29 @@
   }
 
   /**
-   * Light sweep: a gold sheen crosses the room behind the speaker, left to
-   * right, on a reveal or a "lightbulb" line. Needs a cut-out.
+   * Light sweep: a gold sheen crosses the frame. Default: behind the speaker
+   * (needs a cut-out), for a reveal or an "it clicked" line. `transition:
+   * true` makes it a cut transition: a wide, bright band crosses the whole
+   * frame in front of everything and covers the cut at `at` (the cut lands
+   * when the band's brightest part is mid-frame). No cut-out needed.
    */
   function lightSweep(tl, o) {
     var s = need(), p = Object.assign({}, s.p.sweep, o);
+    if (p.transition) {
+      var front = layer('#th-front');
+      var w2 = s.width * 0.9;
+      var band = make(front, 'th-sweep th-sweep-cut', { left: '0', top: '-20%', width: Math.round(w2) + 'px', height: '140%', opacity: '0' });
+      var dur = p.cut * 2;
+      // Centre of the band reaches the frame centre exactly at the cut.
+      var x0 = -w2, x1 = s.width;
+      tl.fromTo(band, { x: x0, opacity: 1 }, { x: x1, duration: dur, ease: 'sine.inOut', immediateRender: false }, p.at - p.cut);
+      tl.set(band, { opacity: 0 }, p.at + p.cut);
+      // A warm lift over the whole frame ramps up to the cut and back down.
+      var wash = make(front, 'th-sweep-wash', { opacity: '0' });
+      tl.fromTo(wash, { opacity: 0 }, { opacity: p.wash == null ? 0.45 : p.wash, duration: p.cut, ease: 'sine.in', immediateRender: false }, p.at - p.cut);
+      tl.to(wash, { opacity: 0, duration: p.cut, ease: 'sine.out' }, p.at);
+      return;
+    }
     var behind = layer('#th-behind');
     var w = s.width * 0.35;
     var beam = make(behind, 'th-sweep', { left: '0', top: '-20%', width: Math.round(w) + 'px', height: '140%', opacity: '0' });
@@ -1047,32 +1069,6 @@
     // Fade while it grows, so the reveal never depends on where the letters fall.
     tl.to(el, { opacity: 0, duration: dur * 0.6, ease: 'power1.in' }, p.start + p.hold + dur * 0.4);
     tl.set(el, { opacity: 0 }, p.end);
-  }
-
-  /**
-   * Cinema bars: letterbox bars slide in to a 2.39:1 frame with a slow push,
-   * for the serious or story line; they slide out (or cut, `out: 'cut'`).
-   */
-  function cinemaBars(tl, o) {
-    var s = need(), p = Object.assign({}, s.p.bars, o);
-    var front = layer('#th-front');
-    var barH = Math.round((s.height - s.width / p.ratio) / 2);
-    var top = make(front, 'th-bar', { left: '0', top: '0', width: s.width + 'px', height: barH + 'px' });
-    var bot = make(front, 'th-bar', { left: '0', bottom: '0', width: s.width + 'px', height: barH + 'px' });
-    tl.fromTo(top, { y: -barH }, { y: 0, duration: p.slide, ease: 'power3.out', immediateRender: true }, p.start);
-    tl.fromTo(bot, { y: barH }, { y: 0, duration: p.slide, ease: 'power3.out', immediateRender: true }, p.start);
-    if (p.out === 'cut') {
-      tl.set([top, bot], { opacity: 0 }, p.end);
-    } else {
-      tl.to(top, { y: -barH, duration: p.slide, ease: 'power3.in' }, p.end - p.slide);
-      tl.to(bot, { y: barH, duration: p.slide, ease: 'power3.in' }, p.end - p.slide);
-    }
-    if (p.push) {
-      var f = focus(p.start, p.end);
-      tl.set(s.camera, cam(1, f.x, f.y), p.start);
-      tl.to(s.camera, Object.assign(cam(p.push, f.x, f.y), { duration: p.end - p.start, ease: 'sine.inOut' }), p.start);
-      tl.set(s.camera, cam(1, 0, 0), p.end);
-    }
   }
 
   // ---- keyframed highlights -----------------------------------------------------
@@ -1286,6 +1282,5 @@
     pulseRing: pulseRing,
     lightSweep: lightSweep,
     videoInText: videoInText,
-    cinemaBars: cinemaBars,
   };
 })();

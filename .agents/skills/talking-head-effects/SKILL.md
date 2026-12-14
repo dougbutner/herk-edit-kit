@@ -1,6 +1,6 @@
 ---
 name: talking-head-effects
-description: Add face-tracked effects to talking-head footage in HyperFrames - words, word stacks, photos and videos behind the speaker's head, keyframed zoom tours, jump zooms, slow pushes, camera keyframes, dolly zoom, rack focus, parallax push, colour isolate, aura, pulse rings, light sweep, video in text, cinema bars, diagrams, follow-cam, keyframeable spotlight, locked-on brackets, freeze frames and pause-and-point arrows, orbiting cards, picture stacks, stat cards, checklists, tier lists, over-the-shoulder cards, grade swipes, and silhouette intros - with calm, bold, or viral intensity and per-project settings. Use when asked for text behind the head, behind-the-speaker words or photos, jump zooms, zooms on a word, keyframes, follow-cam, spotlight, face tracking, tier list, freeze frame, orbit, locked-on, stat card, diagram, dolly zoom, letterbox, before/after, or "viral talking-head effects" on a long-form or short-form edit.
+description: Add face-tracked effects to talking-head footage in HyperFrames - words, word stacks, photos and videos behind the speaker's head, keyframed zoom tours, jump zooms, slow pushes, camera keyframes, dolly zoom, rack focus, parallax push, colour isolate, aura, pulse rings, light sweep, video in text, light-sweep transitions, diagrams, follow-cam, keyframeable spotlight, locked-on brackets, freeze frames and pause-and-point arrows, orbiting cards, picture stacks, stat cards, checklists, tier lists, over-the-shoulder cards, grade swipes, and silhouette intros - with calm, bold, or viral intensity and per-project settings. Use when asked for text behind the head, behind-the-speaker words or photos, jump zooms, zooms on a word, keyframes, follow-cam, spotlight, face tracking, tier list, freeze frame, orbit, locked-on, stat card, diagram, dolly zoom, transition, before/after, or "viral talking-head effects" on a long-form or short-form edit.
 ---
 
 # Talking-head effects
@@ -39,9 +39,9 @@ cool", leave the shot alone.
 | steps forward to say what matters | `parallaxPush` |
 | is about energy, presence, or light | `auraGlow` |
 | drops the key word or a big claim | `pulseRing` |
-| is the "it clicked" moment | `lightSweep` |
+| changes section or topic (a cut) | `lightSweep` with `transition: true` |
+| is the "it clicked" moment | `lightSweep` behind the speaker |
 | opens a section with one word | `videoInText` |
-| tells a story or turns serious | `cinemaBars` |
 | turns inward, quiet, or profound | `spotlight` (keyframe it) |
 | points at the speaker or a person ("me", "this guy") | `lockedOn` |
 | is a pause, a reveal, or "this is the moment" | `freezeFrame` or `pausePoint` |
@@ -105,7 +105,7 @@ in effects.md).
   below the chin.
 - One camera move at a time on `#th-camera` (`jumpZoom`, `slowPush`,
   `camera`, `zoomTour`, `lockedOn`, `overShoulder`, `dollyZoom`,
-  `parallaxPush`, `cinemaBars` with a push); `followCam` drives `#th-rig`, so
+  `parallaxPush`); `followCam` drives `#th-rig`, so
   it can run under jump zooms and pushes.
 - No two jump zooms within 6 s.
 - Cut-outs come from the same edited file the plate plays, at the same frame
