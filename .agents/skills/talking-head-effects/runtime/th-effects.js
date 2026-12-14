@@ -35,7 +35,18 @@
     stack: { pop: 0.18, from: 1.25, max: 3, size: 0.28 },
     point: { draw: 0.45, label: 0.3 },
     pics: { drift: 14, focus: 0.5, size: 0.24 },
-    tier: { rowH: 86, pop: 0.25, drop: 0.45 },
+    tier: { rowH: 92, pop: 0.25, drop: 0.45 },
+    diagram: { draw: 0.4, stagger: 0.5 },
+    tour: { zoom: 1.6, glide: 0.8, ease: 'power3.inOut' },
+    dolly: { amount: 0.3 },
+    rack: { blur: 10, ramp: 0.6 },
+    parallax: { to: 1.12, depth: 0.94 },
+    isolate: { ramp: 0.5, contrast: 1.15, dim: 0.85 },
+    aura: { size: 10, ramp: 0.5, breath: 0.9 },
+    pulse: { count: 3, gap: 0.22, life: 1.3, reach: 4.5 },
+    sweep: { duration: 1.1 },
+    knock: { hold: 0.9, through: 9 },
+    bars: { ratio: 2.39, slide: 0.5, push: 1.05 },
     swipe: { wipe: 1.1, look: 'saturate(1.5) contrast(1.18) brightness(1.03)', before: 'saturate(0.35) contrast(0.85) brightness(1.08)' },
     sil: { hold: 0.8, reveal: 1.2 },
   };
@@ -671,10 +682,14 @@
   // ---- more behind-the-speaker effects ----------------------------------------
 
   /**
-   * Proof photos pop in behind the head, one per beat, each replacing the last
-   * with a hard cut (no fade). `el` in #th-behind holds `img.th-photo`
-   * children; `at` lists each photo's second. Centred on the head and larger
-   * than it, so the head and shoulders hold the photo's middle. Needs a cut-out.
+   * Proof photos or videos pop in behind the head, one per beat, each
+   * replacing the last with a hard cut (no fade). `el` in #th-behind holds
+   * `.th-photo` children: an `<img>`, or for video a `<div class="th-photo">`
+   * wrapper holding a muted timed `<video>` (id, data-start at its beat,
+   * data-duration, data-track-index); the wrapper is what animates. A wrapper
+   * is sized by `aspect` (default 16/9). `at` lists each one's second. Also
+   * `TH.mediaBehind`. Centred on the head and larger than it, so the head and
+   * shoulders hold the picture's middle. Needs a cut-out.
    */
   function photoBehind(tl, o) {
     var s = need(), p = Object.assign({}, s.p.photo, o);
@@ -691,7 +706,8 @@
       var cx = side === 'center' ? f.x : side === 'left' ? f.x - f.faceW * 1.3 : f.x + f.faceW * 1.3;
       img.style.position = 'absolute';
       img.style.height = Math.round(h) + 'px';
-      img.style.width = 'auto';
+      var tag = (img.tagName || '').toUpperCase();
+      img.style.width = tag === 'IMG' && !p.aspect ? 'auto' : Math.round(h * (p.aspect || 16 / 9)) + 'px';
       img.style.left = Math.round(cx) + 'px';
       img.style.top = Math.round(Math.max(s.safeTop, f.headTop - h * 0.28)) + 'px';
       img.style.transform = 'translateX(-50%)';
@@ -799,6 +815,10 @@
       tl.fromTo(pe, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: i ? 0.15 : p.draw, ease: 'power2.out', immediateRender: true }, t0);
     });
     el.appendChild(svg);
+    // Optional diagram over the frozen frame: { nodes, links, points, panel }.
+    if (p.diagram) {
+      diagram(tl, Object.assign({ start: p.start + 0.3 + p.draw, end: p.end, side: side === 'right' ? 'right' : 'left', top: ly + 90 }, p.diagram));
+    }
   }
 
   /**
@@ -844,37 +864,403 @@
   }
 
   /**
-   * A tier list beside the head (S to D). Each item pops up as it is named
-   * (`at`) and drops into its tier when the verdict lands (`land`). `el` is an
-   * empty container in #th-front; rows and chips are built here and styled by
-   * th-effects.css. items: [{ text, tier: 'S', at, land }].
+   * A tier list beside the head (S to D) on a glass panel with an optional
+   * `title`. Each item pops up as it is named (`at`) and drops into its tier
+   * when the verdict lands (`land`). Tier labels run a gold-to-violet ramp;
+   * chips size to their text. `el` is an empty container in #th-front; rows
+   * and chips are built here and styled by th-effects.css.
+   * items: [{ text, tier: 'S', at, land }].
    */
   function tierList(tl, o) {
     var s = need(), p = Object.assign({}, s.p.tier, o);
     var el = $(p.el);
     var tiers = p.tiers || ['S', 'A', 'B', 'C', 'D'];
     var f = focus(p.start, p.end);
-    var width = p.width || 560;
+    var width = p.width || 620;
+    var pad = 18, gap = 8, rowH = p.rowH;
+    var titleH = p.title ? 74 : 0;
+    el.className = (el.className ? el.className + ' ' : '') + 'th-tier';
     el.style.width = width + 'px';
-    var side = besideHead(el, f, Object.assign({ top: Math.max(s.safeTop, f.headTop - p.rowH * 0.5) }, p));
+    var height = pad * 2 + titleH + tiers.length * (rowH + gap) - gap;
+    el.style.height = height + 'px';
+    var side = besideHead(el, f, Object.assign({ top: Math.max(s.safeTop, Math.min(f.headTop - rowH * 0.5, s.height - height - s.height * 0.05)) }, p));
+    if (p.title) {
+      var h = make(el, 'th-tier-title', { left: pad + 'px', top: pad + 'px', width: width - pad * 2 + 'px', height: titleH - 10 + 'px' });
+      h.textContent = p.title;
+    }
+    var inner = width - pad * 2;
     var rows = {};
     tiers.forEach(function (t, i) {
-      var row = make(el, 'th-tier-row', { left: '0', top: i * p.rowH + 'px', width: width + 'px', height: p.rowH - 6 + 'px' });
-      var lab = make(row, 'th-tier-label th-tier-' + t.toLowerCase(), { left: '0', top: '0', width: p.rowH - 6 + 'px', height: p.rowH - 6 + 'px' });
+      var y = pad + titleH + i * (rowH + gap);
+      make(el, 'th-tier-row', { left: pad + 'px', top: y + 'px', width: inner + 'px', height: rowH + 'px' });
+      var lab = make(el, 'th-tier-label th-tier-' + t.toLowerCase(), { left: pad + 'px', top: y + 'px', width: rowH + 'px', height: rowH + 'px' });
       lab.textContent = t;
-      rows[t] = { y: i * p.rowH, n: 0 };
+      rows[t] = { y: y, x: pad + rowH + 10 };
     });
-    el.style.height = tiers.length * p.rowH + 'px';
     cardIn(tl, el, Object.assign({}, s.p.card, p), side);
-    var drop = -p.rowH * 1.1;
+    var chipH = rowH - 20;
+    var drop = -rowH * 1.1;
     (p.items || []).forEach(function (it) {
       var r = rows[it.tier] || rows[tiers[tiers.length - 1]];
-      var chip = make(el, 'th-tier-chip', { left: p.rowH + 6 + r.n * 150 + 'px', top: r.y + 'px', height: p.rowH - 6 + 'px', opacity: '0' });
+      var w = Math.round(String(it.text).length * chipH * 0.36 + 34);
+      var chip = make(el, 'th-tier-chip', { left: r.x + 'px', top: r.y + 10 + 'px', height: chipH + 'px', width: w + 'px', opacity: '0' });
       chip.textContent = it.text;
-      r.n += 1;
+      r.x += w + 10;
       tl.fromTo(chip, { opacity: 0, y: drop, scale: 1.3 }, { opacity: 1, scale: 1, duration: p.pop, ease: 'expo.out', immediateRender: true }, it.at);
       tl.to(chip, { y: 0, duration: p.drop, ease: 'bounce.out' }, it.land == null ? it.at + 0.6 : it.land);
     });
+  }
+
+  // ---- room effects (need #th-room around #th-plate, and a cut-out) ----------
+  //
+  // #th-room wraps the plate inside #th-camera. Moving or filtering the room
+  // while the cut-out stays put separates the speaker from the background.
+
+  /**
+   * Dolly zoom (vertigo): the camera cuts in on the speaker, who then holds
+   * still while the room behind slides in (or out, `amount` < 0) around the
+   * face. The room never grows past its own size, so the speaker in the plate
+   * stays hidden behind the cut-out. Needs a cut-out.
+   */
+  function dollyZoom(tl, o) {
+    var s = need(), p = Object.assign({}, s.p.dolly, o);
+    var room = layer('#th-room');
+    var f = focus(p.start, p.end);
+    var k = 1 + Math.abs(p.amount);
+    var ease = p.ease || 'power2.inOut';
+    var from = p.amount >= 0 ? 1 / k : 1, to = p.amount >= 0 ? 1 : 1 / k;
+    tl.set(s.camera, camAt(k, p.start, p.end), p.start);
+    tl.set(room, { transformOrigin: Math.round(f.x) + 'px ' + Math.round(f.y) + 'px', scale: from }, p.start);
+    tl.to(room, { scale: to, duration: p.end - p.start, ease: ease }, p.start);
+    tl.set(room, { scale: 1 }, p.end);
+    tl.set(s.camera, cam(1, 0, 0), p.end);
+  }
+
+  /**
+   * Rack focus: the room drifts out of focus behind a sharp speaker, holds,
+   * and (unless `stay`) racks back. Keyframe it with `keys: [{ at, blur, ease }]`.
+   * Needs a cut-out.
+   */
+  function rackFocus(tl, o) {
+    var s = need(), p = Object.assign({}, s.p.rack, o);
+    var room = layer('#th-room');
+    var list = p.keys || [
+      { at: p.start, blur: 0 },
+      { at: p.start + p.ramp, blur: p.blur, ease: 'power2.out' },
+      { at: p.end - p.ramp, blur: p.blur, ease: 'none' },
+      { at: p.end, blur: p.stay ? p.blur : 0, ease: 'power2.in' },
+    ];
+    keys(tl, room, list.map(function (k) { return { at: k.at, filter: 'blur(' + k.blur + 'px) brightness(' + (1 - k.blur * 0.012).toFixed(3) + ')', ease: k.ease }; }));
+    tl.set(room, { filter: 'none' }, p.end + 0.001);
+  }
+
+  /**
+   * Parallax push: the camera pushes in while the room grows less than the
+   * speaker, so the speaker comes forward out of the background. Needs a cut-out.
+   */
+  function parallaxPush(tl, o) {
+    var s = need(), p = Object.assign({}, s.p.parallax, o);
+    var room = layer('#th-room');
+    var f = focus(p.start, p.end);
+    tl.set(s.camera, cam(1, f.x, f.y), p.start);
+    tl.to(s.camera, Object.assign(cam(p.to, f.x, f.y), { duration: p.end - p.start, ease: 'sine.inOut' }), p.start);
+    tl.set(room, { transformOrigin: Math.round(f.x) + 'px ' + Math.round(f.y) + 'px', scale: 1 }, p.start);
+    tl.to(room, { scale: p.depth, duration: p.end - p.start, ease: 'sine.inOut' }, p.start);
+    tl.set(room, { scale: 1 }, p.end);
+    tl.set(s.camera, cam(1, 0, 0), p.end);
+  }
+
+  /** Colour isolate: the room drains to black and white, the speaker stays in colour. Needs a cut-out. */
+  function colorIsolate(tl, o) {
+    var s = need(), p = Object.assign({}, s.p.isolate, o);
+    var room = layer('#th-room');
+    tl.fromTo(room, { filter: 'grayscale(0) contrast(1)' }, { filter: 'grayscale(1) contrast(' + p.contrast + ') brightness(' + p.dim + ')', duration: p.ramp, ease: 'sine.inOut', immediateRender: false }, p.start);
+    tl.to(room, { filter: 'grayscale(0) contrast(1) brightness(1)', duration: p.ramp, ease: 'sine.inOut' }, p.end - p.ramp);
+    tl.set(room, { filter: 'none' }, p.end + 0.001);
+  }
+
+  // ---- energy effects ---------------------------------------------------------
+
+  /**
+   * Aura: a gold glow outlines the speaker and breathes, on the line about
+   * energy or presence. Uses the cut-out layer (#th-subjects), so the window
+   * needs a cut-out.
+   */
+  function auraGlow(tl, o) {
+    var s = need(), p = Object.assign({}, s.p.aura, o);
+    var subjects = layer('#th-subjects');
+    var c = p.color || '255,215,0';
+    var glow = function (k) {
+      return 'drop-shadow(0 0 ' + (p.size * k).toFixed(1) + 'px rgba(' + c + ',' + (0.9 * Math.min(1, k)).toFixed(2) + ')) drop-shadow(0 0 ' + (p.size * 2.5 * k).toFixed(1) + 'px rgba(' + c + ',' + (0.45 * Math.min(1, k)).toFixed(2) + '))';
+    };
+    tl.set(subjects, { filter: glow(0.001) }, p.start);
+    tl.to(subjects, { filter: glow(1), duration: p.ramp, ease: 'sine.out' }, p.start);
+    var t = p.start + p.ramp, up = false;
+    while (t + p.breath <= p.end - p.ramp) {
+      tl.to(subjects, { filter: glow(up ? 1 : 0.6), duration: p.breath, ease: 'sine.inOut' }, t);
+      t += p.breath; up = !up;
+    }
+    tl.to(subjects, { filter: glow(0.001), duration: p.ramp, ease: 'sine.in' }, p.end - p.ramp);
+    tl.set(subjects, { filter: 'none' }, p.end + 0.001);
+  }
+
+  /**
+   * Pulse rings: gold rings ripple out from behind the head on a key word
+   * (`at`, or a list). Built in #th-behind, so they pass behind the speaker.
+   * Needs a cut-out.
+   */
+  function pulseRing(tl, o) {
+    var s = need(), p = Object.assign({}, s.p.pulse, o);
+    var behind = layer('#th-behind');
+    var times = Array.isArray(p.at) ? p.at : [p.at];
+    times.forEach(function (at) {
+      var f = focus(at, at + p.life);
+      for (var i = 0; i < p.count; i++) {
+        var d = f.faceW * 0.9;
+        var ring = make(behind, 'th-ring', { left: Math.round(f.x - d / 2) + 'px', top: Math.round(f.y - d / 2) + 'px', width: Math.round(d) + 'px', height: Math.round(d) + 'px', opacity: '0' });
+        var t0 = at + i * p.gap;
+        tl.fromTo(ring, { scale: 0.6, opacity: 0.95 }, { scale: p.reach, opacity: 0, duration: p.life, ease: 'power2.out', immediateRender: false }, t0);
+      }
+    });
+  }
+
+  /**
+   * Light sweep: a gold sheen crosses the room behind the speaker, left to
+   * right, on a reveal or a "lightbulb" line. Needs a cut-out.
+   */
+  function lightSweep(tl, o) {
+    var s = need(), p = Object.assign({}, s.p.sweep, o);
+    var behind = layer('#th-behind');
+    var w = s.width * 0.35;
+    var beam = make(behind, 'th-sweep', { left: '0', top: '-20%', width: Math.round(w) + 'px', height: '140%', opacity: '0' });
+    tl.fromTo(beam, { x: -w * 1.2, opacity: 1 }, { x: s.width + w * 0.2, duration: p.duration, ease: 'power2.inOut', immediateRender: false }, p.at);
+    tl.set(beam, { opacity: 0 }, p.at + p.duration);
+  }
+
+  // ---- type and frame ---------------------------------------------------------
+
+  /**
+   * Video in text: the frame goes dark except for a giant word that shows the
+   * video through its letters, then the word grows until the picture fills
+   * the frame. A strong opener or section turn. `el` is an authored
+   * `.th-knockout` in #th-over holding the word.
+   */
+  function videoInText(tl, o) {
+    var s = need(), p = Object.assign({}, s.p.knock, o);
+    var el = $(p.el);
+    var f = focus(p.start, p.end);
+    var word = el.textContent.trim();
+    var size = Math.min(s.height * 0.62, (s.width * 0.9) / (Math.max(1, word.length) * (p.advance || 0.45)));
+    el.style.fontSize = Math.floor(size) + 'px';
+    el.style.opacity = '0';
+    tl.set(el, { opacity: 1, scale: 1, transformOrigin: Math.round(f.x) + 'px 50%' }, p.start);
+    tl.to(el, { scale: 1.06, duration: p.hold, ease: 'none' }, p.start);
+    var dur = p.end - p.start - p.hold;
+    tl.to(el, { scale: p.through, duration: dur, ease: 'power3.in' }, p.start + p.hold);
+    // Fade while it grows, so the reveal never depends on where the letters fall.
+    tl.to(el, { opacity: 0, duration: dur * 0.6, ease: 'power1.in' }, p.start + p.hold + dur * 0.4);
+    tl.set(el, { opacity: 0 }, p.end);
+  }
+
+  /**
+   * Cinema bars: letterbox bars slide in to a 2.39:1 frame with a slow push,
+   * for the serious or story line; they slide out (or cut, `out: 'cut'`).
+   */
+  function cinemaBars(tl, o) {
+    var s = need(), p = Object.assign({}, s.p.bars, o);
+    var front = layer('#th-front');
+    var barH = Math.round((s.height - s.width / p.ratio) / 2);
+    var top = make(front, 'th-bar', { left: '0', top: '0', width: s.width + 'px', height: barH + 'px' });
+    var bot = make(front, 'th-bar', { left: '0', bottom: '0', width: s.width + 'px', height: barH + 'px' });
+    tl.fromTo(top, { y: -barH }, { y: 0, duration: p.slide, ease: 'power3.out', immediateRender: true }, p.start);
+    tl.fromTo(bot, { y: barH }, { y: 0, duration: p.slide, ease: 'power3.out', immediateRender: true }, p.start);
+    if (p.out === 'cut') {
+      tl.set([top, bot], { opacity: 0 }, p.end);
+    } else {
+      tl.to(top, { y: -barH, duration: p.slide, ease: 'power3.in' }, p.end - p.slide);
+      tl.to(bot, { y: barH, duration: p.slide, ease: 'power3.in' }, p.end - p.slide);
+    }
+    if (p.push) {
+      var f = focus(p.start, p.end);
+      tl.set(s.camera, cam(1, f.x, f.y), p.start);
+      tl.to(s.camera, Object.assign(cam(p.push, f.x, f.y), { duration: p.end - p.start, ease: 'sine.inOut' }), p.start);
+      tl.set(s.camera, cam(1, 0, 0), p.end);
+    }
+  }
+
+  // ---- keyframed highlights -----------------------------------------------------
+
+  /**
+   * Zoom tour: a keyframed camera that glides to each point of interest
+   * (a hand, an object, the face), rings it in gold, and ends with a cut wide.
+   * stops: [{ at, point: [x, y] or 'face', zoom, ring, label }]. The house
+   * default for "look at this" moments.
+   */
+  function zoomTour(tl, o) {
+    var s = need(), p = Object.assign({}, s.p.tour, o);
+    var over = layer('#th-over');
+    var list = [{ at: p.start, zoom: 1 }];
+    (p.stops || []).forEach(function (st, i) {
+      var f = focus(st.at, st.at + 0.4);
+      var pt = st.point && st.point !== 'face' ? st.point : [f.x, f.y];
+      list.push({ at: st.at, zoom: st.zoom || p.zoom, point: pt, ease: i === 0 ? p.ease : p.ease });
+      if (st.ring !== false) {
+        var d = st.size || f.faceW * 1.4;
+        var ns = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS ? document.createElementNS(ns, 'svg') : document.createElement('svg');
+        svg.setAttribute('width', s.width); svg.setAttribute('height', s.height);
+        svg.style.position = 'absolute'; svg.style.left = '0'; svg.style.top = '0';
+        var c = document.createElementNS ? document.createElementNS(ns, 'ellipse') : document.createElement('ellipse');
+        c.setAttribute('cx', pt[0]); c.setAttribute('cy', pt[1]); c.setAttribute('rx', d / 2); c.setAttribute('ry', d / 2.4);
+        c.setAttribute('fill', 'none'); c.setAttribute('stroke', p.color || '#FFD700'); c.setAttribute('stroke-width', '7');
+        c.setAttribute('pathLength', '1'); c.style.strokeDasharray = '1'; c.style.strokeDashoffset = '1';
+        svg.appendChild(c); over.appendChild(svg);
+        var next = (p.stops[i + 1] || {}).at || p.end;
+        tl.fromTo(c, { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 0.45, ease: 'power2.out', immediateRender: true }, st.at + p.glide * 0.6);
+        tl.set(c, { opacity: 0 }, next);
+        if (st.label) {
+          var lab = make(over, 'th-lock-label', { left: Math.round(pt[0] + d / 2 + 16) + 'px', top: Math.round(pt[1] - 30) + 'px', opacity: '0' });
+          lab.textContent = st.label;
+          tl.fromTo(lab, { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.3, ease: 'power3.out', immediateRender: true }, st.at + p.glide * 0.6 + 0.2);
+          tl.set(lab, { opacity: 0 }, next);
+        }
+      }
+    });
+    // Each stop is reached by a glide that starts `glide` seconds before it.
+    var s2 = s;
+    var prev = null;
+    list.forEach(function (k) {
+      var v = camAt(k.zoom, k.at - 0.25, k.at + 0.25, k.point);
+      if (!prev) tl.set(s2.camera, v, k.at);
+      else tl.to(s2.camera, Object.assign(v, { duration: Math.min(p.glide, k.at - prev.at), ease: p.ease }), Math.max(prev.at, k.at - p.glide));
+      prev = k;
+    });
+    tl.set(s2.camera, cam(1, 0, 0), p.end);
+  }
+
+  // ---- diagrams -----------------------------------------------------------------
+
+  /**
+   * Diagram: a hand-drawn diagram builds itself beside the speaker. Boxes draw
+   * their outlines and fill with a Bebas label, links draw as arrows, each
+   * box can show a short definition under it, and pointers draw from a box to
+   * the speaker's face or to any point in the frame. Pair it with
+   * freezeFrame/pausePoint to explain over a frozen frame.
+   *   nodes:  [{ id, text, def, x, y, at }]   x, y: 0 to 1 inside the panel
+   *   links:  [{ from, to, label, at }]
+   *   points: [{ from, to: 'face' | [x, y] | node id, at }]
+   *   panel:  { x, y, w, h } in px (default: the roomier side of the head)
+   */
+  function diagram(tl, o) {
+    var s = need(), p = Object.assign({}, s.p.diagram, o);
+    var host = p.layer ? layer(p.layer) : layer('#th-front');
+    var f = focus(p.start, p.end);
+    var side = p.side || roomySide(f).side;
+    var panel = p.panel || (function () {
+      var w = side === 'right' ? s.width - (f.x + f.faceW * 1.1) - s.width * 0.04 : f.x - f.faceW * 1.1 - s.width * 0.04;
+      var x = side === 'right' ? f.x + f.faceW * 1.1 : s.width * 0.04;
+      var y = Math.max(s.safeTop, p.top == null ? s.height * 0.12 : p.top);
+      return { x: x, y: y, w: Math.max(320, w), h: Math.max(240, s.height * 0.9 - y) };
+    })();
+    var ns = 'http://www.w3.org/2000/svg';
+    var mk = function (tag) { return document.createElementNS ? document.createElementNS(ns, tag) : document.createElement(tag); };
+    var svg = mk('svg');
+    svg.setAttribute('width', s.width); svg.setAttribute('height', s.height);
+    svg.setAttribute('class', 'th-diagram');
+    svg.style.position = 'absolute'; svg.style.left = '0'; svg.style.top = '0';
+    host.appendChild(svg);
+    var draw = function (d, at, dur, width) {
+      var pe = mk('path');
+      pe.setAttribute('d', d); pe.setAttribute('fill', 'none'); pe.setAttribute('stroke', p.color || '#FFD700');
+      pe.setAttribute('stroke-width', String(width || 6)); pe.setAttribute('stroke-linecap', 'round'); pe.setAttribute('stroke-linejoin', 'round');
+      pe.setAttribute('pathLength', '1'); pe.style.strokeDasharray = '1'; pe.style.strokeDashoffset = '1';
+      svg.appendChild(pe);
+      tl.fromTo(pe, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: dur, ease: 'power2.out', immediateRender: true }, at);
+      return pe;
+    };
+    // A slightly wobbly rectangle reads as drawn by hand.
+    var wob = function (x, y, w, h, k) {
+      var j = function (n) { return ((Math.sin(n * 12.9898 + k * 78.233) * 43758.5453) % 1) * 4; };
+      return 'M' + (x + j(1)) + ',' + (y + j(2)) + ' L' + (x + w + j(3)) + ',' + (y + j(4)) + ' L' + (x + w + j(5)) + ',' + (y + h + j(6)) + ' L' + (x + j(7)) + ',' + (y + h + j(8)) + ' Z';
+    };
+    var box = {};
+    var mine = [];
+    var t = p.start + 0.2;
+    var nN = (p.nodes || []).length, nL = (p.links || []).length + (p.points || []).length;
+    // Fit the build (boxes, then links and pointers) into the first 70% of the window.
+    var budget = (p.end - p.start) * 0.7 - 0.2;
+    var need0 = nN * p.stagger + p.draw + nL * (p.draw + 0.1);
+    if (need0 > budget && need0 > 0) p.stagger *= budget / need0, p.draw = Math.max(0.25, p.draw * budget / need0);
+    (p.nodes || []).forEach(function (n, i) {
+      var at = n.at == null ? t + i * p.stagger : n.at;
+      var bw = n.w || Math.min(panel.w * 0.62, 70 + n.text.length * 30);
+      var bh = n.h || 86;
+      var x = panel.x + n.x * (panel.w - bw);
+      var y = panel.y + n.y * (panel.h - bh);
+      // A box with a definition reserves the space under it, so arrows leave below the text.
+      var fh = bh + (n.def ? 58 : 0);
+      box[n.id] = { x: x, y: y, w: bw, h: fh, cx: x + bw / 2, cy: y + fh / 2, at: at };
+      draw(wob(x, y, bw, bh, i + 1), at, p.draw, 5);
+      var lab = make(host, 'th-diagram-label', { left: Math.round(x) + 'px', top: Math.round(y) + 'px', width: Math.round(bw) + 'px', height: Math.round(bh) + 'px', opacity: '0' });
+      lab.textContent = n.text;
+      mine.push(lab);
+      tl.fromTo(lab, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.25, ease: 'power3.out', immediateRender: true }, at + p.draw * 0.6);
+      if (n.def) {
+        var def = make(host, 'th-diagram-def', { left: Math.round(x) + 'px', top: Math.round(y + bh + 10) + 'px', width: Math.round(Math.max(bw, 260)) + 'px', opacity: '0' });
+        def.textContent = n.def;
+        mine.push(def);
+        tl.fromTo(def, { opacity: 0, y: -6 }, { opacity: 1, y: 0, duration: 0.3, ease: 'power3.out', immediateRender: true }, (n.defAt == null ? at + p.draw + 0.2 : n.defAt));
+      }
+    });
+    var anchor = function (b, tx, ty) {
+      // The point on a box's edge facing (tx, ty).
+      var dx = tx - b.cx, dy = ty - b.cy;
+      var sx = Math.abs(dx) > 1e-6 ? (b.w / 2) / Math.abs(dx) : Infinity;
+      var sy = Math.abs(dy) > 1e-6 ? (b.h / 2) / Math.abs(dy) : Infinity;
+      var k = Math.min(sx, sy, 1);
+      return [b.cx + dx * k, b.cy + dy * k];
+    };
+    var arrow = function (a, b, at, curve) {
+      var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      var nx = -(b[1] - a[1]), ny = b[0] - a[0];
+      var len = Math.sqrt(nx * nx + ny * ny) || 1;
+      var c = [mx + (nx / len) * curve, my + (ny / len) * curve];
+      draw('M' + a[0] + ',' + a[1] + ' Q' + c[0] + ',' + c[1] + ' ' + b[0] + ',' + b[1], at, p.draw, 6);
+      var ang = Math.atan2(b[1] - c[1], b[0] - c[0]);
+      var h = 26;
+      var l = [b[0] - h * Math.cos(ang - 0.45), b[1] - h * Math.sin(ang - 0.45)];
+      var r = [b[0] - h * Math.cos(ang + 0.45), b[1] - h * Math.sin(ang + 0.45)];
+      draw('M' + l[0] + ',' + l[1] + ' L' + b[0] + ',' + b[1] + ' L' + r[0] + ',' + r[1], at + p.draw, 0.15, 6);
+      return c;
+    };
+    (p.links || []).forEach(function (ln, i) {
+      var A = box[ln.from], B = box[ln.to];
+      if (!A || !B) return;
+      var at = ln.at == null ? Math.max(A.at, B.at) + p.draw + 0.1 : ln.at;
+      var a = anchor(A, B.cx, B.cy), b = anchor(B, A.cx, A.cy);
+      var c = arrow(a, b, at, ln.curve == null ? 18 : ln.curve);
+      if (ln.label) {
+        var lab = make(host, 'th-diagram-def', { left: Math.round(c[0] + 12) + 'px', top: Math.round(c[1] - 20) + 'px', opacity: '0' });
+        lab.textContent = ln.label;
+        mine.push(lab);
+        tl.fromTo(lab, { opacity: 0 }, { opacity: 1, duration: 0.25, immediateRender: true }, at + p.draw);
+      }
+    });
+    (p.points || []).forEach(function (pt) {
+      var A = box[pt.from];
+      if (!A) return;
+      var at = pt.at == null ? A.at + p.draw + 0.3 : pt.at;
+      var target = pt.to === 'face' || pt.to == null ? (function () { var g = focus(at, at + 0.5); return [g.x + (side === 'right' ? 1 : -1) * g.faceW * 0.7, g.y]; })()
+        : typeof pt.to === 'string' ? (box[pt.to] ? anchor(box[pt.to], A.cx, A.cy) : null) : pt.to;
+      if (!target) return;
+      arrow(anchor(A, target[0], target[1]), target, at, pt.curve == null ? 40 : pt.curve);
+    });
+    tl.to(svg, { opacity: 0, duration: 0.3, ease: 'power2.in' }, p.end - 0.3);
+    mine.forEach(function (n) {
+      tl.to(n, { opacity: 0, duration: 0.3, ease: 'power2.in' }, p.end - 0.3);
+      tl.set(n, { opacity: 0 }, p.end);
+    });
+    tl.set(svg, { opacity: 0 }, p.end);
   }
 
   window.TH = {
@@ -902,5 +1288,17 @@
     overShoulder: overShoulder,
     gradeSwipe: gradeSwipe,
     silhouetteIntro: silhouetteIntro,
+    mediaBehind: photoBehind,
+    diagram: diagram,
+    zoomTour: zoomTour,
+    dollyZoom: dollyZoom,
+    rackFocus: rackFocus,
+    parallaxPush: parallaxPush,
+    colorIsolate: colorIsolate,
+    auraGlow: auraGlow,
+    pulseRing: pulseRing,
+    lightSweep: lightSweep,
+    videoInText: videoInText,
+    cinemaBars: cinemaBars,
   };
 })();

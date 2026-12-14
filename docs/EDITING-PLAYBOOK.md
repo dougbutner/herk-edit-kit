@@ -66,7 +66,7 @@ Measured on Nate's 27 top Instagram Reels (March to September 2026). Use them as
 - **Split:** B-roll on top (y 0 to 880), speaker below. 30 to 42% of the reel.
 - **Full B-roll:** footage fills the frame. 50 to 55%.
 - **Punch-in:** a tight shot of the speaker for pivots, emphasis, and the CTA. 5 to 15%.
-- **Face-tracked effects** (`talking-head-effects` skill): a hook settle-zoom on the first shot, a word behind the head for the idea's name, a punch-in on one emphasis word (never two within 4 s), and a soft follow-cam under the whole reel. First effect between 1.5 and 3.5 s, at most 4 in any 12 s.
+- **Face-tracked effects** (`talking-head-effects` skill): a word behind the head for the idea's name, a jump zoom (hard cut in, hold 1.5 to 3 s, hard cut back) on the teaching line (never two within 6 s), keyframed camera moves (`zoomTour`, `TH.camera`) for anything the viewer should look at, and a soft follow-cam under the whole reel. First effect between 1.5 and 3.5 s, at most 4 in any 12 s.
 - The speaker is on screen about 45% of the time and never gone for more than about 3.5 s.
 - The first frame is a split with the topic's tool or brand on top.
 

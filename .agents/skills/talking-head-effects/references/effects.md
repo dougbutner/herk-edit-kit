@@ -12,8 +12,10 @@ animates them, never the `<video>`). Videos are muted; the voice is a sibling
 <div id="root" data-composition-id="main" data-duration="62.4" data-width="1920" data-height="1080">
   <div id="th-rig">                    <!-- follow-cam: x, y -->
     <div id="th-camera">               <!-- jump zooms, pushes, camera keyframes -->
-      <video id="th-plate" src="assets/edited.mp4" muted playsinline
-             data-start="0" data-duration="62.4" data-track-index="0"></video>
+      <div id="th-room">                <!-- room effects move or filter only the background -->
+        <video id="th-plate" src="assets/edited.mp4" muted playsinline
+               data-start="0" data-duration="62.4" data-track-index="0"></video>
+      </div>
       <div id="th-grade"></div>         <!-- gradeSwipe: graded look, wiped in -->
       <div id="th-dim"></div>           <!-- spotlight: darkens the room -->
       <div id="th-glow"></div>          <!-- spotlight: brand glow behind the head -->
@@ -73,9 +75,15 @@ Load order: GSAP, `face-track.js`, `th-effects.js`, then the timeline.
 - **Intensity** picks a preset: `calm`, `bold` (Aquarius default), `viral`.
 - **`settings`** in `TH.setup` refines any preset value for the whole project,
   by group: `push`, `jump`, `follow`, `word`, `spot`, `lock`, `freeze`,
-  `orbit`, `card`, `swipe`, `sil`, `photo`, `stack`, `point`, `pics`, `tier`.
+  `orbit`, `card`, `swipe`, `sil`, `photo`, `stack`, `point`, `pics`, `tier`,
+  `diagram`, `tour`, `dolly`, `rack`, `parallax`, `isolate`, `aura`, `pulse`,
+  `sweep`, `knock`, `bars`.
   `TH.settings()` returns the values in force; paste them into VERIFY.md.
 - **Per call**, any option overrides both: `TH.jumpZoom(tl, { at: 9, to: 1.5 })`.
+- **Keyframes are the house default for camera moves.** Reach for
+  `zoomTour` (glide to each thing, ring it, label it) or `TH.camera` before a
+  preset push; use `jumpZoom` for the teaching cut and `slowPush` only when a
+  single straight push is the whole idea.
 - **`TH.camera(tl, keys)`** keyframes the camera by hand. Each key is
   `{ at, zoom, point: [x, y], ease }`; `point` defaults to the face, `ease:
   'cut'` jumps, any GSAP ease moves from the previous key. The camera always
@@ -84,7 +92,8 @@ Load order: GSAP, `face-track.js`, `th-effects.js`, then the timeline.
   `{ at, ...css or transform values, ease }`, with `'cut'` for a jump.
 - `spotlight` takes `keys` of `{ at, dim, glow, size, ease }`.
 - One camera owner at a time on `#th-camera`: `jumpZoom`, `slowPush`,
-  `camera`, `lockedOn`, `overShoulder` must not overlap. `followCam` drives
+  `camera`, `zoomTour`, `lockedOn`, `overShoulder`, `dollyZoom`,
+  `parallaxPush` and `cinemaBars` with `push` must not overlap. `followCam` drives
   `#th-rig` and can run under them.
 
 ## Effects
@@ -127,10 +136,22 @@ and right of the head and stacking down, up to `max` (3) on screen. Author
 second. When one side has less than half the room of the other, every word
 stacks on the roomy side (`side` forces one). For a list of short words.
 
-#### photoBehind `{ el, start, end, at, side }`
-Proof photos pop in behind the head, one per beat, each replacing the last
-with a hard cut. Author `img.th-photo` children in `el` (in `#th-behind`).
-Use for titles, events, press, places: real images only.
+#### photoBehind / mediaBehind `{ el, start, end, at, side, aspect }`
+Proof photos or video clips pop in behind the head, one per beat, each
+replacing the last with a hard cut. Author `.th-photo` children in `el` (in
+`#th-behind`): an `img.th-photo`, or for video a non-timed wrapper holding a
+muted timed video (the wrapper animates, HyperFrames plays the video):
+
+```html
+<div id="media-1">
+  <div class="th-photo"><video id="broll-launch" src="assets/launch.mp4" muted playsinline
+       data-start="31.2" data-duration="3.0" data-track-index="3"
+       style="width:100%;height:100%;object-fit:cover"></video></div>
+</div>
+```
+
+A wrapper is sized by `aspect` (default 16/9). Use for titles, events, press,
+places, the product in action: real images and footage only.
 
 #### spotlight `{ start, end, dim, ramp, glow, radius, keys }`
 Dims the room around the speaker with a glow behind the head. Keyframe it
@@ -164,10 +185,23 @@ sticker outline, then a slow push holds it alive. Make the images with
 `.th-freeze` block into `#th-over`. The voice keeps playing: freeze on a pause
 or a short label line, 2 to 3 s.
 
-#### pausePoint `{ el, start, end, side, color }`
+#### pausePoint `{ el, start, end, side, color, diagram }`
 A freeze frame with a hand-drawn arrow that draws itself from the freeze's
 `.th-freeze-label` to the speaker. Same images as `freezeFrame`. For "this is
-the moment" or naming what the speaker is doing.
+the moment" or naming what the speaker is doing. Pass `diagram` (the options
+of `TH.diagram` below, without times) to build a diagram under the label
+while the frame is frozen.
+
+#### diagram `{ start, end, nodes, links, points, panel, side, top, layer }`
+A hand-drawn diagram builds itself beside the speaker in gold strokes:
+- `nodes: [{ id, text, def, x, y, at }]`: a box draws its outline, its Bebas
+  label fades up, and `def` (a short definition) appears under it. `x`, `y`
+  run 0 to 1 inside the panel.
+- `links: [{ from, to, label, at, curve }]`: arrows between boxes.
+- `points: [{ from, to, at }]`: arrows from a box to `'face'`, to another
+  box id, or to any `[x, y]` in the frame (a hand, an object).
+The panel defaults to the roomier side of the head; the build squeezes to fit
+the first 70% of the window. Lives in `#th-front` (`layer` to change).
 
 #### pictureStack `{ el, start, end, focusAt, pick, side, grow }`
 A loose stack of pictures floats beside the head, drifting; at `focusAt` the
@@ -184,16 +218,67 @@ lands exactly on `value`, with a `.th-label` line. One hero number.
 A card whose `.th-item` rows light and tick (`.th-box`) at the seconds in
 `ticks`, each on its spoken word. Title in an `h3`.
 
-#### tierList `{ el, start, end, items, tiers, width, side }`
-A tier list beside the head (S to D). Each item `{ text, tier, at, land }`
-pops up when named and drops into its tier when the verdict lands. `el` is an
-empty `.th-tier` container; rows and chips are built for you.
+#### tierList `{ el, start, end, items, tiers, title, width, side }`
+A glass tier list beside the head (S to D, labels in a gold-to-violet ramp,
+dark chips with a gold edge that size to their text) with an optional Bebas
+`title`. Each item `{ text, tier, at, land }` pops up when named and drops
+into its tier when the verdict lands. `el` is an empty container in
+`#th-front`; the panel, rows and chips are built for you.
 
 ### Look
 
 #### gradeSwipe `{ start, end, look, before }`
 The plate goes flat, then a white line wipes the graded look across the frame.
 Uses `#th-grade`. For "before and after" or a mood turn.
+
+### Keyframed highlights
+
+#### zoomTour `{ start, end, stops, zoom, glide, ease }`
+The house default for "look at this". The camera glides to each stop
+`{ at, point: 'face' | [x, y], zoom, ring, size, label }`, a gold ring draws
+around it with an optional Bebas label, and the camera cuts wide at `end`.
+Use for a hand, a prop, a screen, then back to the face.
+
+### Room effects (need `#th-room` and a cut-out for the window)
+
+#### dollyZoom `{ start, end, amount, ease }`
+The camera cuts in on the speaker, who then holds while the room slides in
+behind them (`amount` < 0 slides it out). Vertigo for a realisation.
+
+#### rackFocus `{ start, end, blur, ramp, stay, keys }`
+The room drifts out of focus behind a sharp speaker and racks back (or
+`stay`s). Keyframe the blur with `keys: [{ at, blur, ease }]`.
+
+#### parallaxPush `{ start, end, to, depth }`
+A push where the room grows less than the speaker, so they come forward out
+of the background.
+
+#### colorIsolate `{ start, end, ramp, contrast, dim }`
+The room drains to black and white; the speaker stays in colour.
+
+### Energy (need a cut-out)
+
+#### auraGlow `{ start, end, size, ramp, breath, color }`
+A gold glow outlines the speaker and breathes. For energy, presence, light.
+
+#### pulseRing `{ at, count, gap, life, reach }`
+Gold rings ripple out from behind the head on a key word (`at` may be a list).
+
+#### lightSweep `{ at, duration }`
+A gold sheen crosses the room behind the speaker. For a reveal or an
+"it clicked" line.
+
+### Type and frame
+
+#### videoInText `{ el, start, end, hold, through, advance }`
+The frame goes black except a giant word that shows the video through its
+letters, then the word grows and dissolves into the full picture. Author
+`<div id="knock-1" class="th-knockout">EDIT</div>` in `#th-over`. A strong
+opener or section turn; one word, under 8 letters.
+
+#### cinemaBars `{ start, end, ratio, slide, push, out }`
+Letterbox bars slide in to 2.39:1 with a slow push (`push: false` to skip)
+for the serious or story line; they slide out, or cut with `out: 'cut'`.
 
 ## 9:16 from 16:9 source
 

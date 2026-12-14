@@ -160,15 +160,16 @@ Shorts get no intro. They open on the hook with the caption already running.
 ## Talking-head effects
 
 Use the `talking-head-effects` skill at intensity `bold`. Douglas picked these
-after the first 15-effect demo. Effects underline an idea and get out of the
+after the first two effect demos. Effects underline an idea and get out of the
 way; they never shake or glitch.
 
 | How often | Effects |
 |---|---|
-| Frequently | `textBehind` (every key concept), `wordStack`, `photoBehind` |
-| Regularly | `jumpZoom` (the teaching line), `lockedOn`, `freezeFrame`, `pausePoint`, `orbit`, `pictureStack`, `statCard`, `checklist`, `tierList` |
+| Default camera | Keyframes: `zoomTour` for "look at this" and `TH.camera` keys for any other move. Presets only for the `jumpZoom` teaching cut. |
+| Frequently | `textBehind` (every key concept), `wordStack`, `photoBehind` / `mediaBehind` (photos or video clips behind the head) |
+| Regularly | `jumpZoom` (the teaching line), `lockedOn`, `freezeFrame`, `pausePoint` (with a `diagram` to explain how parts connect), `orbit`, `pictureStack`, `statCard`, `checklist`, `tierList` |
 | Sometimes | `silhouetteIntro`, `slowPush` (ends zoomed in or jumps back, never zooms out), `spotlight` (keyframed), `overShoulder` |
-| Available, not yet reviewed | `gradeSwipe`, `followCam` (shorts only) |
+| Available, not yet reviewed | `gradeSwipe`, `followCam` (shorts only), and the attention set awaiting Douglas's pick: `dollyZoom`, `rackFocus`, `parallaxPush`, `colorIsolate`, `auraGlow`, `pulseRing`, `lightSweep`, `videoInText`, `cinemaBars` |
 | Removed | the hook settle-zoom, the punch-in on a word, and the animated name tag. Use `jumpZoom` instead of a punch-in. The static lower third above still applies. |
 
 - Words behind the head: Bebas Neue, `--aa-gold`, 1 to 2 words naming the
@@ -180,7 +181,10 @@ way; they never shake or glitch.
 - `spotlight`: dim the room with the `--aa-indigo` / `--aa-nebula` glow behind
   the head, keyframed to build on the inward line.
 - `orbit` and `pictureStack`: the academy's fractal and sacred geometry art.
-  `photoBehind`: real photos only.
+  `photoBehind` / `mediaBehind`: real photos and footage only.
+- `tierList`: the glass panel with a Bebas title and the gold-to-violet tier
+  ramp from `th-effects.css`.
+- `diagram`: gold hand-drawn strokes, Bebas box labels, Open Sans definitions.
 - Long-form: at most one effect per spoken idea, apart from `textBehind`.
   Shorts: first effect between 1.5 and 3.5 s, at most 4 per 12 s.
 - Not for this brand: speed ramps, stamps, glitches, confetti, and social-UI
