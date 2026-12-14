@@ -77,7 +77,7 @@ Load order: GSAP, `face-track.js`, `th-effects.js`, then the timeline.
   by group: `push`, `jump`, `follow`, `word`, `spot`, `lock`, `freeze`,
   `orbit`, `card`, `swipe`, `sil`, `photo`, `stack`, `point`, `pics`, `tier`,
   `diagram`, `tour`, `dolly`, `rack`, `parallax`, `isolate`, `aura`, `pulse`,
-  `sweep`, `knock`, `bars`.
+  `sweep`, `knock`.
   `TH.settings()` returns the values in force; paste them into VERIFY.md.
 - **Per call**, any option overrides both: `TH.jumpZoom(tl, { at: 9, to: 1.5 })`.
 - **Keyframes are the house default for camera moves.** Reach for
@@ -92,8 +92,8 @@ Load order: GSAP, `face-track.js`, `th-effects.js`, then the timeline.
   `{ at, ...css or transform values, ease }`, with `'cut'` for a jump.
 - `spotlight` takes `keys` of `{ at, dim, glow, size, ease }`.
 - One camera owner at a time on `#th-camera`: `jumpZoom`, `slowPush`,
-  `camera`, `zoomTour`, `lockedOn`, `overShoulder`, `dollyZoom`,
-  `parallaxPush` and `cinemaBars` with `push` must not overlap. `followCam` drives
+  `camera`, `zoomTour`, `lockedOn`, `overShoulder`, `dollyZoom` and
+  `parallaxPush` must not overlap. `followCam` drives
   `#th-rig` and can run under them.
 
 ## Effects
@@ -249,9 +249,9 @@ behind them (`amount` < 0 slides it out). Vertigo for a realisation.
 The room drifts out of focus behind a sharp speaker and racks back (or
 `stay`s). Keyframe the blur with `keys: [{ at, blur, ease }]`.
 
-#### parallaxPush `{ start, end, to, depth }`
-A push where the room grows less than the speaker, so they come forward out
-of the background.
+#### parallaxPush `{ start, end, to, depth, ease }`
+A hard push (bold: 1.3) where the room counter-shrinks (0.8, never below the
+frame), so the speaker clearly comes forward out of the background.
 
 #### colorIsolate `{ start, end, ramp, contrast, dim }`
 The room drains to black and white; the speaker stays in colour.
@@ -264,9 +264,16 @@ A gold glow outlines the speaker and breathes. For energy, presence, light.
 #### pulseRing `{ at, count, gap, life, reach }`
 Gold rings ripple out from behind the head on a key word (`at` may be a list).
 
-#### lightSweep `{ at, duration }`
-A gold sheen crosses the room behind the speaker. For a reveal or an
-"it clicked" line.
+#### lightSweep `{ at, duration, transition, cut, wash }`
+Two uses:
+- **Transition (preferred):** `transition: true` puts a wide, bright gold band
+  across the whole frame in front of everything, with a warm lift that ramps
+  up to the cut and back down. Set `at` to the cut; the band is mid-frame
+  exactly then. `cut` (0.7 s) is the time each side; `wash` (0.45) the lift.
+  Use it on section changes and jump cuts between topics. No cut-out needed.
+- **Behind the speaker:** without `transition`, a narrow sheen crosses the
+  room behind the speaker for a reveal or an "it clicked" line (needs a
+  cut-out).
 
 ### Type and frame
 
@@ -275,10 +282,6 @@ The frame goes black except a giant word that shows the video through its
 letters, then the word grows and dissolves into the full picture. Author
 `<div id="knock-1" class="th-knockout">EDIT</div>` in `#th-over`. A strong
 opener or section turn; one word, under 8 letters.
-
-#### cinemaBars `{ start, end, ratio, slide, push, out }`
-Letterbox bars slide in to 2.39:1 with a slow push (`push: false` to skip)
-for the serious or story line; they slide out, or cut with `out: 'cut'`.
 
 ## 9:16 from 16:9 source
 

@@ -160,17 +160,18 @@ Shorts get no intro. They open on the hook with the caption already running.
 ## Talking-head effects
 
 Use the `talking-head-effects` skill at intensity `bold`. Douglas picked these
-after the first two effect demos. Effects underline an idea and get out of the
+after three effect demos. Effects underline an idea and get out of the
 way; they never shake or glitch.
 
 | How often | Effects |
 |---|---|
 | Default camera | Keyframes: `zoomTour` for "look at this" and `TH.camera` keys for any other move. Presets only for the `jumpZoom` teaching cut. |
 | Frequently | `textBehind` (every key concept), `wordStack`, `photoBehind` / `mediaBehind` (photos or video clips behind the head) |
-| Regularly | `jumpZoom` (the teaching line), `lockedOn`, `freezeFrame`, `pausePoint` (with a `diagram` to explain how parts connect), `orbit`, `pictureStack`, `statCard`, `checklist`, `tierList` |
-| Sometimes | `silhouetteIntro`, `slowPush` (ends zoomed in or jumps back, never zooms out), `spotlight` (keyframed), `overShoulder` |
-| Available, not yet reviewed | `gradeSwipe`, `followCam` (shorts only), and the attention set awaiting Douglas's pick: `dollyZoom`, `rackFocus`, `parallaxPush`, `colorIsolate`, `auraGlow`, `pulseRing`, `lightSweep`, `videoInText`, `cinemaBars` |
-| Removed | the hook settle-zoom, the punch-in on a word, and the animated name tag. Use `jumpZoom` instead of a punch-in. The static lower third above still applies. |
+| Regularly | `jumpZoom` (the teaching line), `dollyZoom` (the realisation; a favourite), `lockedOn`, `freezeFrame`, `pausePoint` (with a `diagram` to explain how parts connect), `orbit`, `pictureStack`, `statCard`, `checklist`, `tierList` |
+| Transitions | `lightSweep` with `transition: true` on every section or topic change |
+| Sometimes | `silhouetteIntro`, `slowPush` (ends zoomed in or jumps back, never zooms out), `spotlight` (keyframed), `overShoulder`, `rackFocus`, `parallaxPush` (bold settings, so it reads), `colorIsolate`, `auraGlow`, `pulseRing`, `lightSweep` behind the speaker, `videoInText` (section openers) |
+| Available, not yet reviewed | `gradeSwipe`, `followCam` (shorts only) |
+| Removed | the hook settle-zoom, the punch-in on a word, the animated name tag, and cinema bars. Use `jumpZoom` instead of a punch-in. The static lower third above still applies. |
 
 - Words behind the head: Bebas Neue, `--aa-gold`, 1 to 2 words naming the
   concept ("ONENESS", "INNER LIGHT"). They sink back behind the speaker as

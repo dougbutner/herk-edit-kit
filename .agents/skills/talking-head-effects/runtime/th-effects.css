@@ -83,8 +83,11 @@
 .th-sweep { position: absolute; transform: skewX(-14deg);
   background: linear-gradient(90deg, rgba(255, 215, 0, 0) 0%, rgba(255, 215, 0, .28) 30%, rgba(255, 240, 170, .7) 50%, rgba(255, 215, 0, .28) 70%, rgba(255, 215, 0, 0) 100%); }
 
-/* Cinema bars (built in #th-front) */
-.th-bar { position: absolute; background: #000; }
+/* Light sweep as a cut transition (built in #th-front): wide, bright at the
+   centre so the cut underneath is hidden as the band crosses mid-frame. */
+.th-sweep-cut { background: linear-gradient(90deg, rgba(255, 215, 0, 0) 0%, rgba(255, 215, 0, .4) 18%,
+  rgba(255, 240, 190, .9) 34%, rgba(255, 252, 235, .96) 50%, rgba(255, 240, 190, .9) 66%, rgba(255, 215, 0, .4) 82%, rgba(255, 215, 0, 0) 100%); }
+.th-sweep-wash { position: absolute; inset: 0; background: rgba(255, 228, 140, 1); mix-blend-mode: screen; }
 
 /* Video in text: author <div class="th-knockout" id="...">WORD</div> in #th-over.
    Black frame, white letters, multiplied over the video: the video shows only
