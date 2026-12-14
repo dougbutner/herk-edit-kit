@@ -142,3 +142,49 @@ test('th-effects newer effects build finite tweens on a fake page', () => {
   const lockZoom = calls.find(([n, a]) => n === 'to' && a[0] === '#th-camera' && Math.abs(a[1].scale - 1.2) < 1e-9);
   assert.ok(lockZoom, 'bold lock-on pushes to 1.2');
 });
+
+test('th-effects attention set (room, energy, type, tour, diagram) builds finite tweens', () => {
+  const calls = [];
+  const node = (cls = '') => {
+    const n = { className: cls, tagName: 'DIV', style: {}, children: [], textContent: 'EDIT', offsetWidth: 500, offsetHeight: 160,
+      appendChild(c) { this.children.push(c); return c; }, setAttribute() {}, removeAttribute() {},
+      cloneNode() { return node(this.className); },
+      querySelector(q) { return this.querySelectorAll(q)[0] || node(q.slice(1)); },
+      querySelectorAll(q) { return q === '.th-photo' ? [node('th-photo')] : []; } };
+    return n;
+  };
+  const page = {};
+  const sandbox = {
+    window: { FACE_TRACK: { width: 1920, height: 1080, frames: [[0, 0.5, 0.35, 0.15, 0.27, 0.11, 0.47], [40, 0.5, 0.35, 0.15, 0.27, 0.11, 0.47]] }, getComputedStyle: () => ({ fontSize: '200px' }) },
+    document: { querySelector: (q) => (page[q] ||= node(q)), createElement: () => node(), createElementNS: () => node() },
+  };
+  vm.runInNewContext(readFileSync(join(root, '.claude/skills/talking-head-effects/runtime/th-effects.js'), 'utf8'), sandbox);
+  const TH = sandbox.window.TH;
+  const tl = new Proxy({}, { get: (_, name) => (...args) => { calls.push([name, args]); return tl; } });
+  TH.setup({ width: 1920, height: 1080, intensity: 'bold' });
+  TH.dollyZoom(tl, { start: 0, end: 3 });
+  TH.rackFocus(tl, { start: 3, end: 6 });
+  TH.parallaxPush(tl, { start: 6, end: 9 });
+  TH.colorIsolate(tl, { start: 9, end: 12 });
+  TH.auraGlow(tl, { start: 12, end: 15 });
+  TH.pulseRing(tl, { at: [15, 16] });
+  TH.lightSweep(tl, { at: 17 });
+  TH.videoInText(tl, { el: '#knock', start: 18, end: 20 });
+  TH.cinemaBars(tl, { start: 20, end: 23 });
+  TH.zoomTour(tl, { start: 23, end: 28, stops: [{ at: 24, point: 'face', label: 'HERE' }, { at: 26, point: [600, 700], zoom: 1.8 }] });
+  TH.pausePoint(tl, { el: '#fz', start: 28, end: 33, diagram: { nodes: [{ id: 'a', text: 'Raw', def: 'what we shot', x: 0, y: 0 }, { id: 'b', text: 'Cut', x: 0.5, y: 1 }], links: [{ from: 'a', to: 'b', label: 'then' }], points: [{ from: 'b', to: 'face' }, { from: 'a', to: [100, 900] }] } });
+  TH.mediaBehind(tl, { el: '#media', start: 33, end: 36, at: [33] });
+  TH.tierList(tl, { el: '#tier', title: 'Tools', start: 36, end: 39, items: [{ text: 'Charts', tier: 'S', at: 36.5 }, { text: 'Stock', tier: 'C', at: 37 }] });
+  assert.ok(calls.length > 40);
+  for (const [, args] of calls) for (const a of args) if (typeof a === 'number') assert.ok(Number.isFinite(a));
+  // Dolly zoom never grows the room past 1, so the speaker in the plate stays hidden.
+  const room = calls.filter(([, a]) => a[0] && a[0].className === '#th-room' && a[1] && typeof a[1].scale === 'number');
+  assert.ok(room.length && room.every(([, a]) => a[1].scale <= 1 + 1e-9), 'room never scales above 1');
+  // Every camera keyframe keeps the frame edges covered.
+  for (const [n, a] of calls) if ((n === 'set' || n === 'to') && a[0] && a[0].className === '#th-camera' && a[1].scale) {
+    assert.ok(a[1].x <= 1e-6 && a[1].x >= 1920 * (1 - a[1].scale) - 1e-6, 'camera never exposes an edge');
+  }
+  // The diagram's build lands inside its window (28 to 33 s).
+  const diag = calls.filter(([n, a]) => n === 'fromTo' && typeof a[3] === 'number' && a[3] > 28 && a[3] < 34);
+  assert.ok(diag.length > 5 && diag.every(([, a]) => a[3] < 33), 'diagram builds before its end');
+});

@@ -1,6 +1,6 @@
 ---
 name: talking-head-effects
-description: Add face-tracked effects to talking-head footage in HyperFrames - words, word stacks and photos behind the speaker's head, jump zooms, slow pushes, camera keyframes, follow-cam, keyframeable spotlight, locked-on brackets, freeze frames and pause-and-point arrows, orbiting cards, picture stacks, stat cards, checklists, tier lists, over-the-shoulder cards, grade swipes, and silhouette intros - with calm, bold, or viral intensity and per-project settings. Use when asked for text behind the head, behind-the-speaker words or photos, jump zooms, zooms on a word, keyframes, follow-cam, spotlight, face tracking, tier list, freeze frame, orbit, locked-on, stat card, before/after, or "viral talking-head effects" on a long-form or short-form edit.
+description: Add face-tracked effects to talking-head footage in HyperFrames - words, word stacks, photos and videos behind the speaker's head, keyframed zoom tours, jump zooms, slow pushes, camera keyframes, dolly zoom, rack focus, parallax push, colour isolate, aura, pulse rings, light sweep, video in text, cinema bars, diagrams, follow-cam, keyframeable spotlight, locked-on brackets, freeze frames and pause-and-point arrows, orbiting cards, picture stacks, stat cards, checklists, tier lists, over-the-shoulder cards, grade swipes, and silhouette intros - with calm, bold, or viral intensity and per-project settings. Use when asked for text behind the head, behind-the-speaker words or photos, jump zooms, zooms on a word, keyframes, follow-cam, spotlight, face tracking, tier list, freeze frame, orbit, locked-on, stat card, diagram, dolly zoom, letterbox, before/after, or "viral talking-head effects" on a long-form or short-form edit.
 ---
 
 # Talking-head effects
@@ -29,9 +29,19 @@ cool", leave the shot alone.
 |---|---|
 | names the idea in one or two words (use often) | `textBehind` |
 | lists short words one after another | `wordStack` |
-| names a title, event, place, or press (real photo) | `photoBehind` |
+| names a title, event, place, or press (real photo or clip) | `photoBehind` / `mediaBehind` |
 | teaches the point | `jumpZoom` (cut in, hold 1.5 to 3 s, cut back) |
-| builds an argument over several seconds | `slowPush` (ends zoomed or jumps back) |
+| says "look at this", or moves between things | `zoomTour` (keyframed: glide, ring, label) |
+| builds an argument over several seconds | `TH.camera` keyframes, or `slowPush` |
+| explains how parts connect | `pausePoint` with `diagram`, or `diagram` |
+| lands a realisation | `dollyZoom` |
+| asks the viewer to focus on the speaker | `rackFocus` or `colorIsolate` |
+| steps forward to say what matters | `parallaxPush` |
+| is about energy, presence, or light | `auraGlow` |
+| drops the key word or a big claim | `pulseRing` |
+| is the "it clicked" moment | `lightSweep` |
+| opens a section with one word | `videoInText` |
+| tells a story or turns serious | `cinemaBars` |
 | turns inward, quiet, or profound | `spotlight` (keyframe it) |
 | points at the speaker or a person ("me", "this guy") | `lockedOn` |
 | is a pause, a reveal, or "this is the moment" | `freezeFrame` or `pausePoint` |
@@ -43,8 +53,10 @@ cool", leave the shot alone.
 | opens a video or section | `silhouetteIntro` |
 | runs long with no other beat (shorts) | `followCam` under everything |
 
-For a move no helper covers, keyframe it: `TH.camera` for the camera and
-`TH.keys` for any layer (see "Settings and keyframes" in effects.md).
+Keyframes are the default camera: plan camera moves as `zoomTour` or
+`TH.camera` keys, and keep presets for the jump-zoom teaching cut. For a move
+no helper covers, `TH.keys` keyframes any layer (see "Settings and keyframes"
+in effects.md).
 
 ## Workflow
 
@@ -59,7 +71,9 @@ For a move no helper covers, keyframe it: `TH.camera` for the camera and
    Respect the density caps in the motion rules. Post the plan to the user and
    keep going unless they asked to approve it first.
 4. **Cut out** each window that has `textBehind`, `wordStack`,
-   `photoBehind`, `spotlight`, `orbit`, `overShoulder`, or `silhouetteIntro`, and make freeze stills with
+   `photoBehind`, `spotlight`, `orbit`, `overShoulder`, `silhouetteIntro`, or a
+   room or energy effect (`dollyZoom`, `rackFocus`, `parallaxPush`,
+   `colorIsolate`, `auraGlow`, `pulseRing`, `lightSweep`), and make freeze stills with
    `node scripts/freeze-still.mjs <clip> --at <s>`:
    `node scripts/cutout.mjs <clip> --from <start> --to <end>` pads 0.3 s each
    side, snaps to frames, checks the frame count, and prints the `<video>` tag.
@@ -90,7 +104,8 @@ For a move no helper covers, keyframe it: `TH.camera` for the camera and
 - Never cover the face (eyes to chin). Cards and tags sit beside the head or
   below the chin.
 - One camera move at a time on `#th-camera` (`jumpZoom`, `slowPush`,
-  `camera`, `lockedOn`, `overShoulder`); `followCam` drives `#th-rig`, so
+  `camera`, `zoomTour`, `lockedOn`, `overShoulder`, `dollyZoom`,
+  `parallaxPush`, `cinemaBars` with a push); `followCam` drives `#th-rig`, so
   it can run under jump zooms and pushes.
 - No two jump zooms within 6 s.
 - Cut-outs come from the same edited file the plate plays, at the same frame

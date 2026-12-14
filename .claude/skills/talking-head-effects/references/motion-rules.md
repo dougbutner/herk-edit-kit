@@ -22,6 +22,15 @@ freeze push 1.06 with a 4% pop, cards arrive from 1.3x in 0.35 s, counters
 land in 0.5 s, the grade wipe takes 1.1 s, photos and stacked words pop from
 1.15x to 1.25x in about 0.2 s, the pause-point arrow draws in 0.45 s.
 
+The attention set (bold): a zoom tour glides 0.8 s `power3.inOut` to 1.6x
+and draws its ring in 0.45 s; the dolly zoom cuts to 1.3x and moves the room
+across the window; rack focus blurs the room to 10 px in 0.6 s; the parallax
+push goes to 1.12 with the room at 0.94; colour isolate ramps 0.5 s; the aura
+breathes every 0.9 s; pulse rings fire three, 0.22 s apart, over 1.3 s; a
+light sweep crosses in 1.1 s; video in text holds 0.9 s then grows 9x as it
+dissolves; cinema bars slide in 0.5 s with a 1.05 push. Diagram strokes draw
+in 0.4 s, one box every 0.5 s.
+
 Override any value per call (`TH.jumpZoom(tl, { at: 12.3, to: 1.4 })`) or per
 project (`TH.setup({ settings: { jump: { to: 1.4 } } })`). `TH.settings()`
 lists the values in force.
@@ -48,6 +57,8 @@ lists the values in force.
 - Long-form: at most one effect per spoken idea; leave whole paragraphs clean.
 - No two jump zooms within 6 s; a jump zoom always cuts, never eases.
 - One lit thing per frame (three at most) and one accent colour.
+- Room and energy effects are seasoning: at most one per minute of long-form,
+  never two in a row. `videoInText` and `cinemaBars` mark section turns only.
 
 ## Layout
 
