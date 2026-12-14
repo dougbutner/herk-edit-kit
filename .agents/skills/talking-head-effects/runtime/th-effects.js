@@ -913,6 +913,22 @@
     });
   }
 
+  /**
+   * Keyframe a CSS filter from one plain number per key: `write(n)` returns the
+   * filter for that number. Tweening the filter string itself is unsafe: the
+   * browser reorders drop-shadow() and GSAP can restart a function from 0, so
+   * the room dips to black for a moment.
+   */
+  function filterKeys(tl, target, list, write) {
+    var proxy = { n: list[0].n };
+    var apply = function () { target.style.filter = write(proxy.n); };
+    list.forEach(function (k, i) {
+      var prev = list[i - 1];
+      if (!prev || k.at <= prev.at) tl.set(proxy, { n: k.n, onUpdate: apply, onComplete: apply }, k.at);
+      else tl.fromTo(proxy, { n: prev.n }, { n: k.n, duration: k.at - prev.at, ease: k.ease || 'sine.inOut', immediateRender: false, onUpdate: apply, onComplete: apply }, prev.at);
+    });
+  }
+
   // ---- room effects (need #th-room around #th-plate, and a cut-out) ----------
   //
   // #th-room wraps the plate inside #th-camera. Moving or filtering the room
@@ -952,7 +968,9 @@
       { at: p.end - p.ramp, blur: p.blur, ease: 'none' },
       { at: p.end, blur: p.stay ? p.blur : 0, ease: 'power2.in' },
     ];
-    keys(tl, room, list.map(function (k) { return { at: k.at, filter: 'blur(' + k.blur + 'px) brightness(' + (1 - k.blur * 0.012).toFixed(3) + ')', ease: k.ease }; }));
+    filterKeys(tl, room, list.map(function (k) { return { at: k.at, n: k.blur, ease: k.ease }; }), function (n) {
+      return 'blur(' + n.toFixed(2) + 'px) brightness(' + (1 - n * 0.012).toFixed(3) + ')';
+    });
     tl.set(room, { filter: 'none' }, p.end + 0.001);
   }
 
@@ -976,8 +994,14 @@
   function colorIsolate(tl, o) {
     var s = need(), p = Object.assign({}, s.p.isolate, o);
     var room = layer('#th-room');
-    tl.fromTo(room, { filter: 'grayscale(0) contrast(1) brightness(1)' }, { filter: 'grayscale(1) contrast(' + p.contrast + ') brightness(' + p.dim + ')', duration: p.ramp, ease: 'sine.inOut', immediateRender: false }, p.start);
-    tl.to(room, { filter: 'grayscale(0) contrast(1) brightness(1)', duration: p.ramp, ease: 'sine.inOut' }, p.end - p.ramp);
+    filterKeys(tl, room, [
+      { at: p.start, n: 0 },
+      { at: p.start + p.ramp, n: 1 },
+      { at: p.end - p.ramp, n: 1 },
+      { at: p.end, n: 0 },
+    ], function (n) {
+      return 'grayscale(' + n.toFixed(3) + ') contrast(' + (1 + (p.contrast - 1) * n).toFixed(3) + ') brightness(' + (1 + (p.dim - 1) * n).toFixed(3) + ')';
+    });
     tl.set(room, { filter: 'none' }, p.end + 0.001);
   }
 
@@ -995,14 +1019,16 @@
     var glow = function (k) {
       return 'drop-shadow(0 0 ' + (p.size * k).toFixed(1) + 'px rgba(' + c + ',' + (0.9 * Math.min(1, k)).toFixed(2) + ')) drop-shadow(0 0 ' + (p.size * 2.5 * k).toFixed(1) + 'px rgba(' + c + ',' + (0.45 * Math.min(1, k)).toFixed(2) + '))';
     };
-    tl.set(subjects, { filter: glow(0.001) }, p.start);
-    tl.to(subjects, { filter: glow(1), duration: p.ramp, ease: 'sine.out' }, p.start);
+    var list = [{ at: p.start, n: 0.001 }, { at: p.start + p.ramp, n: 1, ease: 'sine.out' }];
     var t = p.start + p.ramp, up = false;
     while (t + p.breath <= p.end - p.ramp) {
-      tl.to(subjects, { filter: glow(up ? 1 : 0.6), duration: p.breath, ease: 'sine.inOut' }, t);
-      t += p.breath; up = !up;
+      t += p.breath;
+      list.push({ at: t, n: up ? 1 : 0.6 });
+      up = !up;
     }
-    tl.to(subjects, { filter: glow(0.001), duration: p.ramp, ease: 'sine.in' }, p.end - p.ramp);
+    list.push({ at: Math.max(t, p.end - p.ramp), n: list[list.length - 1].n });
+    list.push({ at: p.end, n: 0.001, ease: 'sine.in' });
+    filterKeys(tl, subjects, list, glow);
     tl.set(subjects, { filter: 'none' }, p.end + 0.001);
   }
 
