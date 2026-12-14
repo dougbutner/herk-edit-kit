@@ -899,14 +899,16 @@
     });
     cardIn(tl, el, Object.assign({}, s.p.card, p), side);
     var chipH = rowH - 20;
-    var drop = -rowH * 1.1;
+    // Items are announced above the panel when there is room, so they never
+    // cover the title, then fall into their tier.
+    var above = (parseFloat(el.style.top) || 0) - chipH - 12 >= 0;
     (p.items || []).forEach(function (it) {
       var r = rows[it.tier] || rows[tiers[tiers.length - 1]];
       var w = Math.round(String(it.text).length * chipH * 0.36 + 34);
       var chip = make(el, 'th-tier-chip', { left: r.x + 'px', top: r.y + 10 + 'px', height: chipH + 'px', width: w + 'px', opacity: '0' });
       chip.textContent = it.text;
       r.x += w + 10;
-      tl.fromTo(chip, { opacity: 0, y: drop, scale: 1.3 }, { opacity: 1, scale: 1, duration: p.pop, ease: 'expo.out', immediateRender: true }, it.at);
+      tl.fromTo(chip, { opacity: 0, y: above ? -(r.y + 10 + chipH + 12) : -rowH * 1.1, scale: 1.3 }, { opacity: 1, scale: 1, duration: p.pop, ease: 'expo.out', immediateRender: true }, it.at);
       tl.to(chip, { y: 0, duration: p.drop, ease: 'bounce.out' }, it.land == null ? it.at + 0.6 : it.land);
     });
   }
@@ -974,7 +976,7 @@
   function colorIsolate(tl, o) {
     var s = need(), p = Object.assign({}, s.p.isolate, o);
     var room = layer('#th-room');
-    tl.fromTo(room, { filter: 'grayscale(0) contrast(1)' }, { filter: 'grayscale(1) contrast(' + p.contrast + ') brightness(' + p.dim + ')', duration: p.ramp, ease: 'sine.inOut', immediateRender: false }, p.start);
+    tl.fromTo(room, { filter: 'grayscale(0) contrast(1) brightness(1)' }, { filter: 'grayscale(1) contrast(' + p.contrast + ') brightness(' + p.dim + ')', duration: p.ramp, ease: 'sine.inOut', immediateRender: false }, p.start);
     tl.to(room, { filter: 'grayscale(0) contrast(1) brightness(1)', duration: p.ramp, ease: 'sine.inOut' }, p.end - p.ramp);
     tl.set(room, { filter: 'none' }, p.end + 0.001);
   }
@@ -1119,7 +1121,11 @@
         tl.fromTo(c, { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 0.45, ease: 'power2.out', immediateRender: true }, st.at + p.glide * 0.6);
         tl.set(c, { opacity: 0 }, next);
         if (st.label) {
-          var lab = make(over, 'th-lock-label', { left: Math.round(pt[0] + d / 2 + 16) + 'px', top: Math.round(pt[1] - 30) + 'px', opacity: '0' });
+          // Sit right of the ring, or left when the zoomed frame would cut it off.
+          var z = st.zoom || p.zoom;
+          var farEdge = pt[0] + (d / 2 + 16 + String(st.label).length * 26 + 40) * z;
+          var flip = farEdge > s.width * 0.98;
+          var lab = make(over, 'th-lock-label', { left: flip ? 'auto' : Math.round(pt[0] + d / 2 + 16) + 'px', right: flip ? Math.round(s.width - (pt[0] - d / 2 - 16)) + 'px' : 'auto', top: Math.round(pt[1] - 30) + 'px', opacity: '0' });
           lab.textContent = st.label;
           tl.fromTo(lab, { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.3, ease: 'power3.out', immediateRender: true }, st.at + p.glide * 0.6 + 0.2);
           tl.set(lab, { opacity: 0 }, next);
