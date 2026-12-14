@@ -22,7 +22,8 @@
     "preflight:all": "node scripts/preflight-all.mjs",
     "track-face": "node scripts/track-face.mjs",
     "cutout": "node scripts/cutout.mjs",
-    "freeze-still": "node scripts/freeze-still.mjs"
+    "freeze-still": "node scripts/freeze-still.mjs",
+    "build-effects": "node scripts/build-effects.mjs"
   },
   "engines": {
     "node": ">=22"

@@ -60,6 +60,11 @@ in effects.md).
 
 ## Workflow
 
+**Shortcut for scripts and other languages:** describe the beats in one JSON
+plan and run `node scripts/build-effects.mjs plan.json --lint`. It does steps
+2, 4 and 5 below (track, cut out, build) and writes `index.html`. See
+`docs/PYTHON-INTEGRATION.md` for the plan format and a Python helper.
+
 1. **Cut first.** Run silence and mistake cuts; track and cut out the edited
    video, never the raw one (cut times would no longer match).
 2. **Track the face** once per edited clip:

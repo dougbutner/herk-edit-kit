@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import vm from 'node:vm';
 import { buildTrack, cleanSamples, rejectOutliers, sampleAt, focusBetween, headTravel, behindWordTop, pushOrigin, HAIR_ABOVE_BOX } from '../scripts/lib/face-track.mjs';
@@ -188,4 +190,28 @@ test('th-effects attention set (room, energy, type, tour, diagram) builds finite
   // The diagram's build lands inside its window (28 to 33 s).
   const diag = calls.filter(([n, a]) => n === 'fromTo' && typeof a[3] === 'number' && a[3] > 28 && a[3] < 34);
   assert.ok(diag.length > 5 && diag.every(([, a]) => a[3] < 33), 'diagram builds before its end');
+});
+
+test('build-effects turns a JSON plan into a composition (no media steps)', { skip: spawnSync('ffprobe', ['-version']).status !== 0 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'th-build-'));
+  mkdirSync(join(dir, 'assets'));
+  spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=320x180:d=6', '-pix_fmt', 'yuv420p', join(dir, 'assets/clip.mp4')]);
+  writeFileSync(join(dir, 'assets/face-track.js'), 'window.FACE_TRACK = {"width":320,"height":180,"frames":[[0,0.5,0.35,0.15,0.27,0.11,0.47],[6,0.5,0.35,0.15,0.27,0.11,0.47]]};');
+  writeFileSync(join(dir, 'plan.json'), JSON.stringify({ project: '.', video: 'assets/clip.mp4', effects: [
+    { type: 'statCard', start: 0.5, end: 2, value: 7, label: 'days <strong>' },
+    { type: 'zoomTour', start: 2, end: 4, stops: [{ at: 2.5, point: 'face' }] },
+    { type: 'lightSweep', at: 5, transition: true },
+  ] }));
+  const r = spawnSync(process.execPath, [join(root, 'scripts/build-effects.mjs'), join(dir, 'plan.json'), '--no-media', '--json'], { encoding: 'utf8' });
+  const summary = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.equal(summary.ok, true, r.stdout + r.stderr);
+  const html = readFileSync(join(dir, 'index.html'), 'utf8');
+  assert.match(html, /<div id="th-room"><video id="th-plate"/);
+  assert.match(html, /days &lt;strong&gt;/);
+  assert.match(html, /TH\.statCard\(tl, \{"start":0.5,"end":2,"value":7,"el":"#fx-1"\}\)/);
+  assert.match(html, /TH\.lightSweep\(tl, \{"at":5,"transition":true\}\)/);
+  writeFileSync(join(dir, 'plan.json'), JSON.stringify({ project: '.', video: 'assets/clip.mp4', effects: [{ type: 'cinemaBars', start: 0, end: 1 }] }));
+  const refused = spawnSync(process.execPath, [join(root, 'scripts/build-effects.mjs'), join(dir, 'plan.json'), '--no-media', '--json'], { encoding: 'utf8' });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stdout, /unknown type/);
 });
