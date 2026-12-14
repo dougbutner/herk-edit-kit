@@ -945,7 +945,9 @@
   function bodyAnchor(f, k) {
     var s = need();
     var keepHead = (f.headTop * k - Math.min(s.safeTop, f.headTop)) / (k - 1);
-    return [f.x, Math.max(f.y, Math.min(s.height * 0.9, keepHead))];
+    // About the hips. Lower than this, the arms rise off the ones in the plate.
+    var hips = f.y + f.faceW * 3.3;
+    return [f.x, Math.max(f.y, Math.min(s.height * 0.9, hips, keepHead))];
   }
 
   /**
