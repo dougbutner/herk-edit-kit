@@ -178,6 +178,11 @@ test('th-effects attention set (room, energy, type, tour, diagram) builds finite
   TH.tierList(tl, { el: '#tier', title: 'Tools', start: 36, end: 39, items: [{ text: 'Charts', tier: 'S', at: 36.5 }, { text: 'Stock', tier: 'C', at: 37 }] });
   assert.ok(calls.length > 40);
   for (const [, args] of calls) for (const a of args) if (typeof a === 'number') assert.ok(Number.isFinite(a));
+  // Dolly zoom and parallax grow the speaker from below the face, so the
+  // cut-out covers the speaker in the plate, and the head stays in frame.
+  const origins = calls.filter(([, a]) => a[0] && a[0].className === '#th-room' && a[1] && a[1].transformOrigin);
+  assert.ok(origins.length >= 2);
+  for (const [, a] of origins) assert.ok(parseFloat(a[1].transformOrigin.split(' ')[1]) > 0.35 * 1080 + 100, 'anchored on the body');
   // Dolly zoom never grows the room past 1, so the speaker in the plate stays hidden.
   const room = calls.filter(([, a]) => a[0] && a[0].className === '#th-room' && a[1] && typeof a[1].scale === 'number');
   assert.ok(room.length && room.every(([, a]) => a[1].scale <= 1 + 1e-9), 'room never scales above 1');

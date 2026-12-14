@@ -42,7 +42,7 @@
     rack: { blur: 10, ramp: 0.6 },
     parallax: { to: 1.3, depth: 0.8, ease: 'power2.inOut' },
     isolate: { ramp: 0.5, contrast: 1.15, dim: 0.85 },
-    aura: { size: 10, ramp: 0.5, breath: 0.9 },
+    aura: { size: 20, ramp: 0.5, breath: 0.9 },
     pulse: { count: 3, gap: 0.22, life: 1.3, reach: 4.5 },
     sweep: { duration: 1.1, cut: 0.7 },
     knock: { hold: 0.9, through: 9 },
@@ -936,6 +936,19 @@
   // while the cut-out stays put separates the speaker from the background.
 
   /**
+   * Where the speaker grows from in dollyZoom and parallaxPush: low on the
+   * body, not the face. The enlarged cut-out then covers the smaller speaker
+   * still in the plate; growing from the face slides the shoulders and knees
+   * down and shows a second pair behind them. Kept high enough that the head
+   * stays under the safe top at full zoom.
+   */
+  function bodyAnchor(f, k) {
+    var s = need();
+    var keepHead = (f.headTop * k - Math.min(s.safeTop, f.headTop)) / (k - 1);
+    return [f.x, Math.max(f.y, Math.min(s.height * 0.9, keepHead))];
+  }
+
+  /**
    * Dolly zoom (vertigo): the camera cuts in on the speaker, who then holds
    * still while the room behind slides in (or out, `amount` < 0) around the
    * face. The room never grows past its own size, so the speaker in the plate
@@ -946,10 +959,11 @@
     var room = layer('#th-room');
     var f = focus(p.start, p.end);
     var k = 1 + Math.abs(p.amount);
+    var pt = p.point || bodyAnchor(f, k);
     var ease = p.ease || 'power2.inOut';
     var from = p.amount >= 0 ? 1 / k : 1, to = p.amount >= 0 ? 1 : 1 / k;
-    tl.set(s.camera, camAt(k, p.start, p.end), p.start);
-    tl.set(room, { transformOrigin: Math.round(f.x) + 'px ' + Math.round(f.y) + 'px', scale: from }, p.start);
+    tl.set(s.camera, cam(k, pt[0], pt[1]), p.start);
+    tl.set(room, { transformOrigin: pt[0].toFixed(1) + 'px ' + pt[1].toFixed(1) + 'px', scale: from }, p.start);
     tl.to(room, { scale: to, duration: p.end - p.start, ease: ease }, p.start);
     tl.set(room, { scale: 1 }, p.end);
     tl.set(s.camera, cam(1, 0, 0), p.end);
@@ -986,9 +1000,10 @@
     var f = focus(p.start, p.end);
     var depth = Math.max(p.depth, 1 / p.to);
     var d = p.end - p.start;
-    tl.set(s.camera, cam(1, f.x, f.y), p.start);
-    tl.to(s.camera, Object.assign(camAt(p.to, p.start, p.end), { duration: d, ease: p.ease }), p.start);
-    tl.set(room, { transformOrigin: Math.round(f.x) + 'px ' + Math.round(f.y) + 'px', scale: 1 }, p.start);
+    var pt = p.point || bodyAnchor(f, p.to);
+    tl.set(s.camera, cam(1, pt[0], pt[1]), p.start);
+    tl.to(s.camera, Object.assign(cam(p.to, pt[0], pt[1]), { duration: d, ease: p.ease }), p.start);
+    tl.set(room, { transformOrigin: pt[0].toFixed(1) + 'px ' + pt[1].toFixed(1) + 'px', scale: 1 }, p.start);
     tl.to(room, { scale: depth, duration: d, ease: p.ease }, p.start);
     tl.set(room, { scale: 1 }, p.end);
     tl.set(s.camera, cam(1, 0, 0), p.end);

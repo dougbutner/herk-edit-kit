@@ -241,7 +241,7 @@ Use for a hand, a prop, a screen, then back to the face.
 
 ### Room effects (need `#th-room` and a cut-out for the window)
 
-#### dollyZoom `{ start, end, amount, ease }`
+#### dollyZoom `{ start, end, amount, ease, point }`
 The camera cuts in on the speaker, who then holds while the room slides in
 behind them (`amount` < 0 slides it out). Vertigo for a realisation.
 
@@ -249,9 +249,14 @@ behind them (`amount` < 0 slides it out). Vertigo for a realisation.
 The room drifts out of focus behind a sharp speaker and racks back (or
 `stay`s). Keyframe the blur with `keys: [{ at, blur, ease }]`.
 
-#### parallaxPush `{ start, end, to, depth, ease }`
+#### parallaxPush `{ start, end, to, depth, ease, point }`
 A hard push (bold: 1.3) where the room counter-shrinks (0.8, never below the
 frame), so the speaker clearly comes forward out of the background.
+
+Both `dollyZoom` and `parallaxPush` grow the speaker from a point low on the
+body, so the cut-out covers the smaller speaker still in the plate. After any
+change to `point`, snapshot the end of the push and look beside the waist,
+knees and shoulders for a second pair.
 
 #### colorIsolate `{ start, end, ramp, contrast, dim }`
 The room drains to black and white; the speaker stays in colour.

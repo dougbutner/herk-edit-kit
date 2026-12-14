@@ -60,8 +60,8 @@ lists the values in force.
 - One lit thing per frame (three at most) and one accent colour.
 - Room and energy effects are seasoning: at most one per minute of long-form,
   never two in a row. `videoInText` marks section turns only. The light-sweep
-transition is the brand's cut transition; one per section change, not on
-every cut.
+  transition is the brand's cut transition; one per section change, not on
+  every cut.
 
 ## Layout
 

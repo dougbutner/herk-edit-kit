@@ -30,7 +30,7 @@ For one stage, load the matching local skill:
 | Retakes, false starts, or stutters | `cut-mistakes` |
 | Narrative arc, persistent world, and visual callbacks | `video-storytelling` |
 | Overlay beats, paper takeovers, and glass cards | `hyperframes-video-beats` |
-| Face-tracked effects: text behind the head, pushes, punch-ins, spotlight | `talking-head-effects` |
+| Face-tracked effects: text, photos or video behind the head, keyframed camera, dolly zoom, diagrams, light-sweep transitions | `talking-head-effects` |
 | Select or extend styles and templates | `style-library` |
 | HTML compositions and media timing | `hyperframes` |
 | Preview, lint, and rendering | `hyperframes-cli` |
