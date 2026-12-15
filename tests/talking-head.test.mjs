@@ -224,6 +224,7 @@ test('build-effects turns a JSON plan into a composition (no media steps)', { sk
 test('the Python guide documents every effect, and each example passes the plan check', { skip: spawnSync('ffprobe', ['-version']).status !== 0 }, () => {
   const guide = readFileSync(join(root, 'docs/PYTHON-INTEGRATION.md'), 'utf8');
   const builder = readFileSync(join(root, 'scripts/build-effects.mjs'), 'utf8');
+  const reference = readFileSync(join(root, '.claude/skills/talking-head-effects/references/effects.md'), 'utf8');
   const known = new Set(JSON.parse(/const KNOWN = new Set\((\[[^\]]+\])\)/.exec(builder)[1].replace(/'/g, '"')));
   const runtime = readFileSync(join(root, '.claude/skills/talking-head-effects/runtime/th-effects.js'), 'utf8');
   const exported = [...runtime.slice(runtime.lastIndexOf('PRESETS: PRESETS')).matchAll(/^\s+(\w+): \w+,?$/gm)].map((m) => m[1])
@@ -235,6 +236,7 @@ test('the Python guide documents every effect, and each example passes the plan 
   for (const type of known) {
     assert.ok(covered.has(type), `the catalogue has a heading for ${type}`);
     assert.match(guide, new RegExp('\\| [^\\n]*`' + type + '`'), `the type table lists ${type}`);
+    assert.match(reference, new RegExp(`(####|TH\\.)[^\\n]*\\b${type}\\b`), `references/effects.md describes ${type}`);
   }
   const dir = mkdtempSync(join(tmpdir(), 'th-guide-'));
   mkdirSync(join(dir, 'assets'));
