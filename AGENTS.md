@@ -37,6 +37,12 @@ For one stage, load the matching local skill:
 | Timeline animation | `gsap` |
 | Install HyperFrames catalog blocks | `hyperframes-registry` |
 
+Other repositories (Gudasol-AI-Clone first) use the talking-head effects through
+`docs/PYTHON-INTEGRATION.md` and `scripts/build-effects.mjs`. When you add,
+change, rename, or remove an effect or option, update in the same commit the
+runtime, `references/effects.md`, `docs/PYTHON-INTEGRATION.md`, the builder,
+and the brand DESIGN.md. `npm test` fails when they disagree.
+
 Before a creative session read `MOTION_PHILOSOPHY.md` and the project's DESIGN.md.
 The philosophy's fast sizzle pacing is a style reference. Give educational speech
 room to breathe. The project brief controls pacing, palette, and typography.

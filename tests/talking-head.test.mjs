@@ -215,3 +215,20 @@ test('build-effects turns a JSON plan into a composition (no media steps)', { sk
   assert.equal(refused.status, 1);
   assert.match(refused.stdout, /unknown type/);
 });
+
+test('every effect is documented for agents and accepted by the plan builder', () => {
+  const sandbox = { window: {}, document: {} };
+  vm.runInNewContext(readFileSync(join(root, '.claude/skills/talking-head-effects/runtime/th-effects.js'), 'utf8'), sandbox);
+  const helpers = new Set(['PRESETS', 'setup', 'settings', 'focus', 'keys']);
+  const effects = Object.keys(sandbox.window.TH).filter((k) => !helpers.has(k));
+  const guide = readFileSync(join(root, 'docs/PYTHON-INTEGRATION.md'), 'utf8');
+  const reference = readFileSync(join(root, '.claude/skills/talking-head-effects/references/effects.md'), 'utf8');
+  const builder = readFileSync(join(root, 'scripts/build-effects.mjs'), 'utf8');
+  const known = new Set([...builder.match(/const KNOWN = new Set\(\[([\s\S]*?)\]\)/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]));
+  for (const name of effects) {
+    assert.ok(guide.includes(`\`${name}\``), `docs/PYTHON-INTEGRATION.md does not describe ${name}`);
+    assert.ok(reference.includes(name), `references/effects.md does not describe ${name}`);
+    assert.ok(known.has(name), `scripts/build-effects.mjs does not accept ${name}`);
+  }
+  for (const name of known) assert.ok(effects.includes(name), `the builder accepts ${name}, which the runtime no longer has`);
+});

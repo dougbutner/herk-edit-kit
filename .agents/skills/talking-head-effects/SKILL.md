@@ -118,6 +118,14 @@ plan and run `node scripts/build-effects.mjs plan.json --lint`. It does steps
 - Keep shorts content inside the platform safe zone (`docs/SHORT-FORM.md`).
 - Effects are drafts: the user watches the render before anything is posted.
 
+## Keeping other repos in step
+
+Other repositories drive these effects through `docs/PYTHON-INTEGRATION.md`
+and `scripts/build-effects.mjs`. Any change to an effect or its options
+updates the runtime, `references/effects.md`, that guide, the builder, and
+the brand DESIGN.md together; `npm test` checks that every effect appears in
+all of them.
+
 ## Provenance
 
 The effect vocabulary follows public talking-head skills that circulated in
