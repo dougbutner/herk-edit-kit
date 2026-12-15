@@ -81,6 +81,18 @@ Register one synchronous paused GSAP timeline per composition in window.__timeli
 using its exact composition ID. Keep finite timelines and explicit durations.
 HyperFrames owns media playback. Use deterministic animation and local assets.
 
+## Talking-head effects: keep the guides in step
+
+`docs/PYTHON-INTEGRATION.md` is what other repositories (first
+Gudasol-AI-Clone) read to use these effects. Any change to an effect (a new
+one, a removed one, a changed default, option or approval) updates, in the
+same commit: `runtime/th-effects.js`, `references/effects.md`,
+`scripts/build-effects.mjs` (`KNOWN`, `REQUIRED`, `CONTENT`), the guide's
+type table and "Effect catalogue" (with a JSON example), and
+`brands/aquarius-academy/DESIGN.md`. `npm test` fails when the builder, the
+runtime and the guide disagree, or when a catalogue example fails
+`--check`.
+
 ## Verification and approvals
 
 Run `node scripts/preflight.mjs <project>` and HyperFrames lint. For anchored

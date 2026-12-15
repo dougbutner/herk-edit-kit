@@ -97,7 +97,7 @@ export function buildTrack(boxes, { duration, fps = 30, smoothSeconds = 0.5, cut
     f.chin = round(Math.min(1, f.y + f.h), 4);
     return f;
   });
-  return { fps, duration: round(end, 4), sampled: samples.length, rejected: found.length - samples.length, frames };
+  return { fps, duration: round(end, 4), sampled: samples.length, rejected: found.length - samples.length, seen: samples.map((x) => round(x.t, 3)), frames };
 }
 
 /** Frames of a track inside [t0, t1]. */

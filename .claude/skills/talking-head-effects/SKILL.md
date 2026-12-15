@@ -117,6 +117,9 @@ plan and run `node scripts/build-effects.mjs plan.json --lint`. It does steps
   rate. Re-run `cutout.mjs` after any re-cut.
 - Keep shorts content inside the platform safe zone (`docs/SHORT-FORM.md`).
 - Effects are drafts: the user watches the render before anything is posted.
+- Changing an effect? Update `docs/PYTHON-INTEGRATION.md` (type table and
+  "Effect catalogue") and `scripts/build-effects.mjs` in the same change;
+  `npm test` checks they match the runtime.
 
 ## Provenance
 

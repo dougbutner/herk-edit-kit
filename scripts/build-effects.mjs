@@ -5,8 +5,9 @@
 // freeze stills each effect needs, writes index.html, and can lint it.
 //
 // Usage:
-//   node scripts/build-effects.mjs <plan.json> [--no-media] [--lint] [--json]
+//   node scripts/build-effects.mjs <plan.json> [--check] [--no-media] [--lint] [--json]
 //
+//   --check     only validate the plan (seconds; writes nothing)
 //   --no-media  skip face tracking, cut-outs and stills (reuse what exists)
 //   --lint      run `hyperframes lint` on the result
 //   --json      print one JSON summary line at the end (for scripts)
@@ -40,7 +41,7 @@ const KIT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const RUNTIME = join(KIT, '.claude/skills/talking-head-effects/runtime');
 const args = process.argv.slice(2);
 if (!args.length || args.includes('--help')) {
-  console.log('Usage: node scripts/build-effects.mjs <plan.json> [--no-media] [--lint] [--json]');
+  console.log('Usage: node scripts/build-effects.mjs <plan.json> [--check] [--no-media] [--lint] [--json]');
   process.exit(args.length ? 0 : 1);
 }
 const planPath = resolve(args.find((a) => !a.startsWith('--')));
@@ -52,7 +53,7 @@ const video = resolve(project, videoRel);
 const quiet = args.includes('--json');
 const log = (...m) => { if (!quiet) console.log(...m); };
 if (!existsSync(video)) fail(`Video not found: ${video}`);
-mkdirSync(join(project, 'assets'), { recursive: true });
+if (!args.includes('--check')) mkdirSync(join(project, 'assets'), { recursive: true });
 
 // Effects whose window needs the speaker cut out.
 const NEEDS_CUTOUT = new Set(['textBehind', 'wordStack', 'photoBehind', 'mediaBehind', 'spotlight', 'orbit', 'overShoulder',
@@ -83,9 +84,62 @@ const span = (e) => {
   if (e.type === 'camera') return [e.keys[0].at, e.keys[e.keys.length - 1].at];
   return [e.start ?? e.at, e.end ?? (e.at + (e.hold || 2))];
 };
+// What each type must have. Keep in step with docs/PYTHON-INTEGRATION.md
+// (tests/talking-head.test.mjs checks that the guide covers every type).
+const REQUIRED = {
+  jumpZoom: ['at'], slowPush: ['start', 'end'], camera: ['keys'], followCam: ['start', 'end'],
+  textBehind: ['start', 'end', 'text'], wordStack: ['start', 'end', 'at', 'words'], photoBehind: ['start', 'end', 'media'],
+  mediaBehind: ['start', 'end', 'media'], spotlight: ['start', 'end'], lockedOn: ['start', 'end'], freezeFrame: ['start', 'end'],
+  pausePoint: ['start', 'end'], orbit: ['start', 'end', 'cards'], pictureStack: ['start', 'end', 'images', 'focusAt'],
+  statCard: ['start', 'end', 'value'], checklist: ['start', 'end', 'items', 'ticks'], tierList: ['start', 'end', 'items'],
+  overShoulder: ['start', 'end'], gradeSwipe: ['start', 'end'], silhouetteIntro: ['start'], diagram: ['start', 'end', 'nodes'],
+  zoomTour: ['start', 'end', 'stops'], dollyZoom: ['start', 'end'], rackFocus: ['start', 'end'], parallaxPush: ['start', 'end'],
+  colorIsolate: ['start', 'end'], auraGlow: ['start', 'end'], pulseRing: ['at'], lightSweep: ['at'], videoInText: ['start', 'end', 'word'],
+};
+// Effects that move the camera: their windows may not overlap.
+const CAMERA = new Set(['jumpZoom', 'slowPush', 'camera', 'zoomTour', 'lockedOn', 'overShoulder', 'dollyZoom', 'parallaxPush']);
 for (const e of effects) {
+  const missing = REQUIRED[e.type].filter((k) => e[k] == null);
+  if (missing.length) fail(`${e.id} (${e.type}): missing ${missing.join(', ')}.`);
   const [a, b] = span(e);
   if (!(a >= 0 && b <= D + 1e-6 && b > a)) fail(`${e.id} (${e.type}): window ${a} to ${b} is outside the ${D.toFixed(2)} s clip.`);
+  if (e.type === 'wordStack' && e.at.length !== e.words.length) fail(`${e.id} (wordStack): give one "at" time per word.`);
+  if (e.type === 'checklist' && e.ticks.length !== e.items.length) fail(`${e.id} (checklist): give one tick time per item.`);
+  if (e.type === 'jumpZoom' && !e.free && e.hold != null && (e.hold < 1.5 || e.hold > 3)) fail(`${e.id} (jumpZoom): hold must be 1.5 to 3 s (or set "free": true).`);
+  if (e.type === 'videoInText' && !/^\S{1,8}$/.test(String(e.word))) fail(`${e.id} (videoInText): one word of 8 letters or fewer.`);
+}
+const moves = effects.filter((e) => CAMERA.has(e.type)).map((e) => [e, ...span(e)]).sort((x, y) => x[1] - y[1]);
+for (let i = 1; i < moves.length; i++) {
+  if (moves[i][1] < moves[i - 1][2] - 1e-6) fail(`${moves[i][0].id} (${moves[i][0].type}) starts before ${moves[i - 1][0].id} (${moves[i - 1][0].type}) ends; only one camera effect at a time.`);
+}
+const jumps = effects.filter((e) => e.type === 'jumpZoom').map((e) => e.at).sort((x, y) => x - y);
+for (let i = 1; i < jumps.length; i++) if (jumps[i] - jumps[i - 1] < 6) fail(`Jump zooms at ${jumps[i - 1]} and ${jumps[i]} s are under 6 s apart.`);
+// Effects that need the speaker's face on screen. The face track fills gaps
+// by interpolating, so an effect placed on b-roll or a screen recording would
+// otherwise land on a laptop or a hand. Needs a track that records `seen`.
+const NEEDS_FACE = new Set([...NEEDS_CUTOUT, 'jumpZoom', 'slowPush', 'lockedOn', 'freezeFrame', 'pausePoint', 'overShoulder']);
+function checkFaces() {
+  const trackPath = join(project, 'assets/face-track.json');
+  if (!existsSync(trackPath)) return;
+  const track = JSON.parse(readFileSync(trackPath, 'utf8'));
+  if (!track.seen || !track.sampleTimes) return;
+  for (const e of effects) {
+    const onFace = NEEDS_FACE.has(e.type) && !(e.type === 'lightSweep' && e.transition)
+      || (e.type === 'zoomTour' && e.stops.some((x) => !Array.isArray(x.point)));
+    if (!onFace) continue;
+    const [a, b] = span(e);
+    const sampled = track.sampleTimes.filter((t) => t >= a && t <= b).length;
+    const seen = track.seen.filter((t) => t >= a && t <= b).length;
+    if (sampled >= 2 && seen / sampled < 0.6) {
+      fail(`${e.id} (${e.type}): a face was found in only ${seen} of ${sampled} sampled frames from ${a} to ${b} s. Is this b-roll? Move it onto the speaker.`);
+    }
+  }
+}
+if (args.includes('--check')) {
+  checkFaces();
+  if (quiet) console.log(JSON.stringify({ ok: true, check: true, duration: D, effects: effects.length }));
+  else console.log(`Plan OK: ${effects.length} effects in ${D.toFixed(2)} s.`);
+  process.exit(0);
 }
 
 // 1. Runtime files.
@@ -104,6 +158,7 @@ if (media && !existsSync(join(project, 'assets/face-track.js'))) {
   run(node, [join(KIT, 'scripts/track-face.mjs'), video, '--out', join(project, 'assets/face-track'), ...cuts], { cwd: project });
 }
 if (!existsSync(join(project, 'assets/face-track.js'))) fail('No assets/face-track.js. Run without --no-media first.');
+checkFaces();
 
 // Merge cut-out windows that touch (within 0.8 s), so one file covers them.
 const windows = effects.filter((e) => NEEDS_CUTOUT.has(e.type) && !(e.type === 'lightSweep' && e.transition))

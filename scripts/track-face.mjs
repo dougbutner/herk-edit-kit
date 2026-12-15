@@ -61,6 +61,11 @@ const result = {
   sampled: measured.frames_sampled,
   withFace: measured.frames_with_face,
   faceHeight: measured.face_height,
+  // Sampled times, and those where a face was really found (the rest are
+  // interpolated). build-effects uses them to refuse face effects on b-roll.
+  // `measure face` lists only the samples where it found a face, so rebuild the grid.
+  sampleTimes: Array.from({ length: samples }, (_, i) => Math.round((start + (i * (end - start)) / (samples - 1)) * 1000) / 1000),
+  seen: track.seen,
   reading: 'x, y, w, h, cx, cy, headTop and chin are shares of the frame; headTop estimates the hair line',
   frames: track.frames,
 };

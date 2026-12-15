@@ -220,3 +220,59 @@ test('build-effects turns a JSON plan into a composition (no media steps)', { sk
   assert.equal(refused.status, 1);
   assert.match(refused.stdout, /unknown type/);
 });
+
+test('the Python guide documents every effect, and each example passes the plan check', { skip: spawnSync('ffprobe', ['-version']).status !== 0 }, () => {
+  const guide = readFileSync(join(root, 'docs/PYTHON-INTEGRATION.md'), 'utf8');
+  const builder = readFileSync(join(root, 'scripts/build-effects.mjs'), 'utf8');
+  const known = new Set(JSON.parse(/const KNOWN = new Set\((\[[^\]]+\])\)/.exec(builder)[1].replace(/'/g, '"')));
+  const runtime = readFileSync(join(root, '.claude/skills/talking-head-effects/runtime/th-effects.js'), 'utf8');
+  const exported = [...runtime.slice(runtime.lastIndexOf('PRESETS: PRESETS')).matchAll(/^\s+(\w+): \w+,?$/gm)].map((m) => m[1])
+    .filter((n) => !['setup', 'settings', 'focus', 'keys'].includes(n));
+  assert.deepEqual([...known].sort(), exported.sort(), 'the builder accepts every runtime effect');
+  const cat = guide.slice(guide.indexOf('## Effect catalogue'), guide.indexOf('## Choosing beats'));
+  const examples = [...cat.matchAll(/```json\n(.+)\n```/g)].map((m) => JSON.parse(m[1]));
+  const covered = new Set(cat.match(/^#### `[^\n]+/gm).flatMap((h) => [...h.matchAll(/`(\w+)`/g)].map((m) => m[1])));
+  for (const type of known) {
+    assert.ok(covered.has(type), `the catalogue has a heading for ${type}`);
+    assert.match(guide, new RegExp('\\| [^\\n]*`' + type + '`'), `the type table lists ${type}`);
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'th-guide-'));
+  mkdirSync(join(dir, 'assets'));
+  spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=160x90:r=5:d=240', '-pix_fmt', 'yuv420p', join(dir, 'assets/clip.mp4')]);
+  for (const e of examples) {
+    assert.ok(known.has(e.type), `example type ${e.type} is known`);
+    writeFileSync(join(dir, 'plan.json'), JSON.stringify({ project: '.', video: 'assets/clip.mp4', effects: [e] }));
+    const r = spawnSync(process.execPath, [join(root, 'scripts/build-effects.mjs'), join(dir, 'plan.json'), '--check', '--json'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, `${e.type} example: ${r.stdout}${r.stderr}`);
+  }
+  const bad = [
+    [{ type: 'jumpZoom', at: 10 }, { type: 'jumpZoom', at: 13 }],
+    [{ type: 'dollyZoom', start: 10, end: 14 }, { type: 'zoomTour', start: 12, end: 15, stops: [{ at: 12.5, point: 'face' }] }],
+    [{ type: 'wordStack', start: 1, end: 3, words: ['A', 'B'], at: [1.2] }],
+    [{ type: 'textBehind', start: 1, end: 3 }],
+  ];
+  for (const effects of bad) {
+    writeFileSync(join(dir, 'plan.json'), JSON.stringify({ project: '.', video: 'assets/clip.mp4', effects }));
+    const r = spawnSync(process.execPath, [join(root, 'scripts/build-effects.mjs'), join(dir, 'plan.json'), '--check', '--json'], { encoding: 'utf8' });
+    assert.equal(r.status, 1, `refused: ${JSON.stringify(effects)}`);
+  }
+});
+
+test('build-effects refuses face effects where the track found no face', { skip: spawnSync('ffprobe', ['-version']).status !== 0 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'th-face-'));
+  mkdirSync(join(dir, 'assets'));
+  spawnSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=gray:s=160x90:r=5:d=20', '-pix_fmt', 'yuv420p', join(dir, 'assets/clip.mp4')]);
+  const times = Array.from({ length: 81 }, (_, i) => i / 4);
+  writeFileSync(join(dir, 'assets/face-track.json'), JSON.stringify({ sampleTimes: times, seen: times.filter((t) => t < 10), frames: [] }));
+  const check = (effects) => {
+    writeFileSync(join(dir, 'plan.json'), JSON.stringify({ project: '.', video: 'assets/clip.mp4', effects }));
+    return spawnSync(process.execPath, [join(root, 'scripts/build-effects.mjs'), join(dir, 'plan.json'), '--check', '--json'], { encoding: 'utf8' });
+  };
+  assert.equal(check([{ type: 'textBehind', start: 2, end: 4, text: 'ON' }]).status, 0);
+  const onBroll = check([{ type: 'textBehind', start: 12, end: 14, text: 'OFF' }]);
+  assert.equal(onBroll.status, 1);
+  assert.match(onBroll.stdout, /b-roll/);
+  assert.equal(check([{ type: 'statCard', start: 12, end: 14, value: 3 }]).status, 0, 'cards may sit on b-roll');
+  assert.equal(check([{ type: 'lightSweep', at: 12, transition: true }]).status, 0, 'transitions may sit on b-roll');
+  assert.equal(check([{ type: 'zoomTour', start: 12, end: 14, stops: [{ at: 12.5, point: 'face' }] }]).status, 1);
+});
