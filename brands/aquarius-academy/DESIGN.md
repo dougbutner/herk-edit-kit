@@ -157,6 +157,40 @@ Shorts get no intro. They open on the hook with the caption already running.
 - Pacing: let a concept land. One card per idea, held for at least the full
   spoken phrase.
 
+## Talking-head effects
+
+Use the `talking-head-effects` skill at intensity `bold`. Douglas picked these
+after three effect demos. Effects underline an idea and get out of the
+way; they never shake or glitch.
+
+| How often | Effects |
+|---|---|
+| Default camera | Keyframes: `zoomTour` for "look at this" and `TH.camera` keys for any other move. Presets only for the `jumpZoom` teaching cut. |
+| Frequently | `textBehind` (every key concept), `wordStack`, `photoBehind` / `mediaBehind` (photos or video clips behind the head) |
+| Regularly | `jumpZoom` (the teaching line), `dollyZoom` (the realisation; a favourite), `lockedOn`, `freezeFrame`, `pausePoint` (with a `diagram` to explain how parts connect), `orbit`, `pictureStack`, `statCard`, `checklist`, `tierList` |
+| Transitions | `lightSweep` with `transition: true` on every section or topic change |
+| Sometimes | `silhouetteIntro`, `slowPush` (ends zoomed in or jumps back, never zooms out), `spotlight` (keyframed), `overShoulder`, `rackFocus`, `parallaxPush` (bold settings, so it reads), `colorIsolate`, `auraGlow`, `pulseRing`, `lightSweep` behind the speaker, `videoInText` (section openers) |
+| Available, not yet reviewed | `gradeSwipe`, `followCam` (shorts only) |
+| Removed | the hook settle-zoom, the punch-in on a word, the animated name tag, and cinema bars. Use `jumpZoom` instead of a punch-in. The static lower third above still applies. |
+
+- Words behind the head: Bebas Neue, `--aa-gold`, 1 to 2 words naming the
+  concept ("ONENESS", "INNER LIGHT"). They sink back behind the speaker as
+  their exit.
+- Jump zoom: a hard cut in to 1.35, held 1.5 to 3 s, hard cut back.
+- Cards (`statCard`, `checklist`, `tierList`, `overShoulder`): `rgba(17,16,19,.55)`
+  glass, all text in Bebas Neue, numbers and headings in gold.
+- `spotlight`: dim the room with the `--aa-indigo` / `--aa-nebula` glow behind
+  the head, keyframed to build on the inward line.
+- `orbit` and `pictureStack`: the academy's fractal and sacred geometry art.
+  `photoBehind` / `mediaBehind`: real photos and footage only.
+- `tierList`: the glass panel with a Bebas title and the gold-to-violet tier
+  ramp from `th-effects.css`.
+- `diagram`: gold hand-drawn strokes, Bebas box labels, Open Sans definitions.
+- Long-form: at most one effect per spoken idea, apart from `textBehind`.
+  Shorts: first effect between 1.5 and 3.5 s, at most 4 per 12 s.
+- Not for this brand: speed ramps, stamps, glitches, confetti, and social-UI
+  mockups (comment boxes, Follow buttons, message pop-ups).
+
 ## Copy
 
 Titles, chips, and descriptions follow

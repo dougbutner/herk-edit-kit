@@ -28,3 +28,12 @@ placeholders. Replace them with your own verified copy before publishing a video
 The three videos in examples/showcase were also explicitly supplied by Nate for
 public inclusion as finished-output references. They retain their existing asset
 rights; inclusion does not grant rights to third-party brands or embedded media.
+
+The talking-head-effects skill is an original HyperFrames implementation. Its
+effect vocabulary follows public talking-head skills: claude-video-effects
+(Vibha Ramprakash, PolyForm Noncommercial; ideas only, no code or assets),
+video-edit-skill (tenfoldmarc; no license; ideas only), and facecammaxxing
+(aaksa, MIT) and claude-video-skills (Tamil Iniyan, MIT), whose published
+motion and pacing numbers were adapted into its motion rules. Face boxes come
+from OpenCV Haar cascades and cut-outs from the u2net human-segmentation model,
+both downloaded by HyperFrames under their own licenses.

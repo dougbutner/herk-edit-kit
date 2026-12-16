@@ -9,7 +9,7 @@ Chrome/Chromium. Run `npm ci` in the repository root before any project commands
 renderer. If Chromium is unavailable, follow `npx hyperframes browser --help`.
 Windows users should reopen their terminal after installing FFmpeg to refresh PATH.
 
-The repository pins HyperFrames 0.7.109 and GSAP 3.14.2. Keep package-lock.json
+The repository pins HyperFrames 0.10.41 and GSAP 3.14.2. Keep package-lock.json
 with package.json. Upgrade deliberately, then repeat the render checks.
 
 `npm run new-video -- lesson-one` copies the synthetic starter and local GSAP into
